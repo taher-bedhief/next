@@ -1,0 +1,30 @@
+# Dependencies
+node_modules
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# Next.js build output
+.next
+
+# Environment variables
+.env
+MONGODB_URI=${MONGODB_URI}
+.env.development
+.env.test
+.env.production
+
+# Version control
+.git
+.gitignore
+
+# Docker
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+docker-compose.yml
+.dockerignore
+
+# Development files
+README.md
+*.md
+.vscode
+.idea
