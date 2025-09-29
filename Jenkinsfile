@@ -1,4 +1,5 @@
 @Library('shared') _
+shared()
 pipeline {
     agent any
     
