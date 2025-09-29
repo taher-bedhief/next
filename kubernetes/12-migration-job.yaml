@@ -3,7 +3,7 @@ kind: Job
 metadata:
   name: db-migration
   namespace: easyshop
-spec:
+spec: 
   template:
     spec:
       containers:
