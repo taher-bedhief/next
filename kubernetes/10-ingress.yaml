@@ -14,7 +14,7 @@ metadata:
     kubernetes.io/ingress.class: alb
 spec:
   rules:
-  - host: ech-ry.com
+  - host: www.ech-ry.com
     http:
       paths:
       - path: /
