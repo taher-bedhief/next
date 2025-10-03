@@ -14,31 +14,25 @@ pipeline {
     stages {
         stage('Test Shared Library') {
             steps {
-                script {
-                    shared()
-                }
+                script { shared() }
             }
         }
 
         stage('Cleanup Workspace') {
             steps {
-                script {
-                    clean_ws()
-                }
+                script { clean_ws() }
             }
         }
 
         stage('Clone Repository') {
             steps {
-                script {
-                    clone("https://github.com/taher-bedhief/ech-ry-site.git", env.GIT_BRANCH)
-                }
+                script { clone("https://github.com/taher-bedhief/ech-ry-site.git", env.GIT_BRANCH) }
             }
         }
 
         stage('Build Docker Images') {
-            parallel {
-                'Build Main App Image': {
+            stages {
+                stage('Build Main App Image') {
                     steps {
                         script {
                             docker_build(
@@ -50,7 +44,7 @@ pipeline {
                         }
                     }
                 }
-                'Build Migration Image': {
+                stage('Build Migration Image') {
                     steps {
                         script {
                             docker_build(
@@ -66,24 +60,16 @@ pipeline {
         }
 
         stage('Run Unit Tests') {
-            steps {
-                script {
-                    run_tests()
-                }
-            }
+            steps { script { run_tests() } }
         }
 
         stage('Security Scan with Trivy') {
-            steps {
-                script {
-                    trivy_scan()
-                }
-            }
+            steps { script { trivy_scan() } }
         }
 
         stage('Push Docker Images') {
-            parallel {
-                'Push Main App Image': {
+            stages {
+                stage('Push Main App Image') {
                     steps {
                         script {
                             docker_push(
@@ -94,7 +80,7 @@ pipeline {
                         }
                     }
                 }
-                'Push Migration Image': {
+                stage('Push Migration Image') {
                     steps {
                         script {
                             docker_push(
@@ -124,14 +110,8 @@ pipeline {
     }
 
     post {
-        always {
-            echo "Pipeline terminée."
-        }
-        success {
-            echo "Pipeline réussie !"
-        }
-        failure {
-            echo "Pipeline échouée !"
-        }
+        always { echo "Pipeline terminée." }
+        success { echo "Pipeline réussie !" }
+        failure { echo "Pipeline échouée !" }
     }
 }
