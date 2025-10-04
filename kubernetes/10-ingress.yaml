@@ -6,7 +6,7 @@ metadata:
   annotations:
     alb.ingress.kubernetes.io/group.name: echry-app-lb
     alb.ingress.kubernetes.io/scheme: internet-facing
-    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:eu-west-3:216040614736:certificate/1ea8629d-d7e6-4710-b0f3-dcf86be3b270
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:eu-west-3:216040614736:certificate/c2a78512-ad6e-49bd-ad52-21df2a088b73
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/backend-protocol: HTTP
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}, {"HTTPS":443}]'
