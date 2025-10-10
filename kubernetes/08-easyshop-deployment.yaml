@@ -1,44 +1,44 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: easyshop
-  namespace: easyshop
+  name: echry
+  namespace: echry
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: easyshop
+      app: echry
   template:
     metadata:
       labels:
-        app: easyshop
+        app: echry
     spec:
       containers:
-        - name: easyshop
+        - name: echry
           image: taher2bedhief/echry-app:1
           imagePullPolicy: Always
           ports:
             - containerPort: 3000
           envFrom:
             - configMapRef:
-                name: easyshop-config
+                name: echry-config
             - secretRef:
-                name: easyshop-secrets
+                name: echry-secrets
           env:
             - name: NEXTAUTH_URL
               valueFrom:
                 configMapKeyRef:
-                  name: easyshop-config
+                  name: echry-config
                   key: NEXTAUTH_URL
             - name: NEXTAUTH_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: easyshop-secrets
+                  name: echry-secrets
                   key: NEXTAUTH_SECRET
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: easyshop-secrets
+                  name: echry-secrets
                   key: JWT_SECRET
           resources:
             requests:
