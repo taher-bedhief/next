@@ -12,5 +12,5 @@ spec:
         imagePullPolicy: Always
         env:
         - name: MONGODB_URI
-          value: "mongodb://mongodb-service:27017/easyshop"
+          value: "mongodb://mongodb-service:27017/echry"
       restartPolicy: OnFailure
