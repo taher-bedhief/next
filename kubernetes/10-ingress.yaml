@@ -1,8 +1,8 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: easyshop-ingress
-  namespace: easyshop
+  name: echry-ingress
+  namespace: echry
   annotations:
     alb.ingress.kubernetes.io/group.name: echry-app-lb
     alb.ingress.kubernetes.io/scheme: internet-facing
@@ -21,7 +21,7 @@ spec:
         pathType: Prefix
         backend:
           service:
-            name: easyshop-service
+            name: echry-service
             port:
               number: 80
 
