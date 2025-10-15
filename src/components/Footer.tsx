@@ -36,7 +36,7 @@ const Footer = () => {
               <p className="mt-6">Ariana, Tunisia</p>
 
               <a href="mailto:tbedhief@gmail.com" className="block mt-3">
-                iemafzalhassan@gmail.com
+                tbedhief@gmail.com
               </a>
               <a href="tel:+91 9400344657" className="block mt-1">
                 +216 23606361
