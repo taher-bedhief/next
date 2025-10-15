@@ -11,7 +11,7 @@ const Logo = () => {
       </span>
       <div>
         <p className="text-xl font-semibold whitespace-nowrap">
-          Ech <span className="text-primary">Ry</span>
+          Echry</span>
         </p>
         {/* <p className="text-xs">Enjoy shopping</p> */}
       </div>
