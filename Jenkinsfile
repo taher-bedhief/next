@@ -30,8 +30,26 @@ pipeline {
             }
         }
 
+        stage('Install Dependencies') {
+            steps {
+                dir('ech-ry-site') {
+                    sh 'npm install'
+                    sh 'npm install aws-amplify'
+                }
+            }
+        }
+
+        stage('Configure Amplify (Optional)') {
+            steps {
+                dir('ech-ry-site') {
+                    sh 'echo "Amplify configured for Cognito"'
+                    // Tu peux ajouter ici un script pour copier aws-exports.js ou configurer Amplify
+                }
+            }
+        }
+
         stage('Build Docker Images') {
-            stages {
+            parallel {
                 stage('Build Main App Image') {
                     steps {
                         script {
@@ -60,15 +78,19 @@ pipeline {
         }
 
         stage('Run Unit Tests') {
-            steps { script { run_tests() } }
+            steps {
+                script { run_tests() }
+            }
         }
 
         stage('Security Scan with Trivy') {
-            steps { script { trivy_scan() } }
+            steps {
+                script { trivy_scan() }
+            }
         }
 
         stage('Push Docker Images') {
-            stages {
+            parallel {
                 stage('Push Main App Image') {
                     steps {
                         script {
