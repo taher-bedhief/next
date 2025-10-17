@@ -3,6 +3,10 @@
 pipeline {
     agent any
 
+    tools {
+        nodejs 'Node 18' // Make sure this matches the name in Jenkins Global Tool Configuration
+    }
+
     environment {
         DOCKER_IMAGE_NAME = 'taher2bedhief/echry-app'
         DOCKER_MIGRATION_IMAGE_NAME = 'taher2bedhief/echry-migration'
