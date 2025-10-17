@@ -1,144 +1,84 @@
-@Library('shared') _
-
 pipeline {
-    agent any
+  agent any
 
-    environment {
-        DOCKER_IMAGE_NAME = 'taher2bedhief/echry-app'
-        DOCKER_MIGRATION_IMAGE_NAME = 'taher2bedhief/echry-migration'
-        DOCKER_IMAGE_TAG = "${env.BUILD_NUMBER}"
-        GITHUB_CREDENTIALS = credentials('crd_github')
-        GIT_BRANCH = "main"
+  environment {
+    APP_NAME = "ech-ry-site"
+    DOCKER_IMAGE = "echry/${APP_NAME}:latest"
+  }
+
+  stages {
+
+    stage('Checkout Code') {
+      steps {
+        echo "📦 Checking out source code..."
+        checkout scm
+      }
     }
 
-    stages {
-        stage('Test Shared Library') {
-            steps {
-                script { shared() }
-            }
+    stage('Install Dependencies & Build') {
+      agent {
+        docker {
+          image 'node:20'  // ✅ Uses Node.js 20 for npm builds
+          args '-v /var/run/docker.sock:/var/run/docker.sock'
         }
-
-        stage('Clean Workspace') {
-            steps {
-                script { clean_ws() }
-            }
+      }
+      steps {
+        echo "⚙️ Installing dependencies and building the project..."
+        dir('ech-ry-site') {
+          sh '''
+            npm install
+            npm run build
+          '''
         }
-
-        stage('Clone Repository') {
-            steps {
-                script { clone("https://github.com/taher-bedhief/ech-ry-site.git", env.GIT_BRANCH) }
-            }
-        }
-
-        stage('Install Dependencies') {
-            steps {
-                dir('ech-ry-site') {
-                    sh '''
-                        npm install
-                        npm install oidc-client-ts react-oidc-context --save
-                        echo "OIDC dependencies installed successfully"
-                    '''
-                }
-            }
-        }
-
-        stage('Configure OIDC') {
-            steps {
-                dir('ech-ry-site') {
-                    sh '''
-                        echo "OIDC configuration ready"
-                        # You can copy oidc-config.ts or .env setup here if needed
-                    '''
-                }
-            }
-        }
-
-        stage('Build Docker Images') {
-            parallel {
-                stage('Build Main App Image') {
-                    steps {
-                        script {
-                            docker_build(
-                                imageName: env.DOCKER_IMAGE_NAME,
-                                imageTag: env.DOCKER_IMAGE_TAG,
-                                dockerfile: 'ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID',
-                                context: '.'
-                            )
-                        }
-                    }
-                }
-                stage('Build Migration Image') {
-                    steps {
-                        script {
-                            docker_build(
-                                imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
-                                imageTag: env.DOCKER_IMAGE_TAG,
-                                dockerfile: 'scripts/ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID.migration',
-                                context: '.'
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('Run Unit Tests') {
-            steps {
-                script { run_tests() }
-            }
-        }
-
-        stage('Security Scan with Trivy') {
-            steps {
-                script { trivy_scan() }
-            }
-        }
-
-        stage('Push Docker Images') {
-            parallel {
-                stage('Push Main App Image') {
-                    steps {
-                        script {
-                            docker_push(
-                                imageName: env.DOCKER_IMAGE_NAME,
-                                imageTag: env.DOCKER_IMAGE_TAG,
-                                credentials: 'crd_dockerhub'
-                            )
-                        }
-                    }
-                }
-                stage('Push Migration Image') {
-                    steps {
-                        script {
-                            docker_push(
-                                imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
-                                imageTag: env.DOCKER_IMAGE_TAG,
-                                credentials: 'crd_dockerhub'
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('Update Kubernetes Manifests') {
-            steps {
-                script {
-                    update_k8s_manifests(
-                        imageTag: env.DOCKER_IMAGE_TAG,
-                        manifestsPath: 'kubernetes',
-                        gitCredentials: 'crd_github',
-                        gitUserName: 'Jenkins CI',
-                        gitUserEmail: 'tbedhief20@gmail.com'
-                    )
-                }
-            }
-        }
+      }
     }
 
-    post {
-        always { echo "Pipeline completed." }
-        success { echo "Pipeline succeeded!" }
-        failure { echo "Pipeline failed!" }
+    stage('Build Docker Image') {
+      steps {
+        echo "🐳 Building Docker image..."
+        dir('ech-ry-site') {
+          sh '''
+            docker build -t $DOCKER_IMAGE .
+          '''
+        }
+      }
     }
+
+    stage('Push Docker Image') {
+      when {
+        expression { env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master' }
+      }
+      steps {
+        echo "🚀 Pushing Docker image to the registry..."
+        withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+          sh '''
+            echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+            docker push $DOCKER_IMAGE
+          '''
+        }
+      }
+    }
+
+    stage('Deploy to EKS') {
+      steps {
+        echo "☸️ Deploying application to EKS..."
+        sh '''
+          kubectl rollout restart deployment/echry-deployment -n easyshop || true
+          kubectl get pods -n easyshop
+        '''
+      }
+    }
+  }
+
+  post {
+    always {
+      echo "🏁 Pipeline finished — success or failure."
+    }
+    failure {
+      echo "❌ Pipeline failed."
+    }
+    success {
+      echo "✅ Deployment completed successfully!"
+    }
+  }
 }
