@@ -36,6 +36,18 @@ pipeline {
             }
         }
 
+        stage('Install Dependencies') {
+            steps {
+                script {
+                    echo "Installing npm dependencies..."
+                    // Installer toutes les dépendances du package.json
+                    sh 'npm ci'
+                    // Installer oidc-client-ts et react-oidc-context si nécessaire
+                    sh 'npm install oidc-client-ts react-oidc-context --save'
+                }
+            }
+        }
+
         stage('Build Docker Images') {
             parallel {
                 stage('Build Main App Image') {
