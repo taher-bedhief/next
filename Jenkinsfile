@@ -3,8 +3,8 @@
 pipeline {
     agent {
         docker {
-            image 'node:20-bullseye' // Agent Node.js pour npm
-            args '-u root:root'       // Permet les permissions root si besoin
+            image 'node:20-bullseye'
+            args '-u root:root'
         }
     }
 
@@ -14,6 +14,12 @@ pipeline {
         DOCKER_IMAGE_TAG = "${env.BUILD_NUMBER}"
         GITHUB_CREDENTIALS = credentials('crd_github')
         GIT_BRANCH = "main"
+    }
+
+    options {
+        skipDefaultCheckout(true)
+        ansiColor('xterm')
+        timeout(time: 60, unit: 'MINUTES')
     }
 
     stages {
@@ -27,9 +33,7 @@ pipeline {
 
         stage('Cleanup Workspace') {
             steps {
-                script {
-                    clean_ws()
-                }
+                cleanWs()
             }
         }
 
@@ -45,8 +49,11 @@ pipeline {
             steps {
                 script {
                     echo "Installing npm dependencies..."
-                    sh 'npm ci'
-                    sh 'npm install oidc-client-ts react-oidc-context --save'
+                    // Evite les problèmes liés à un chemin avec espace
+                    sh '''
+                        npm ci || npm install
+                        npm install oidc-client-ts react-oidc-context --save
+                    '''
                 }
             }
         }
