@@ -3,10 +3,6 @@
 pipeline {
     agent any
 
-    tools {
-        nodejs 'Node 18' // Make sure this matches the name in Jenkins Global Tool Configuration
-    }
-
     environment {
         DOCKER_IMAGE_NAME = 'taher2bedhief/echry-app'
         DOCKER_MIGRATION_IMAGE_NAME = 'taher2bedhief/echry-migration'
@@ -52,7 +48,6 @@ pipeline {
                     sh '''
                         echo "OIDC configuration ready"
                         # You can copy oidc-config.ts or .env setup here if needed
-                        # Example: cp scripts/oidc-config.ts src/oidc-config.ts
                     '''
                 }
             }
