@@ -33,17 +33,11 @@ pipeline {
         stage('Install Dependencies') {
             steps {
                 dir('ech-ry-site') {
-                    sh 'npm install'
-                    sh 'npm install aws-amplify'
-                }
-            }
-        }
-
-        stage('Configure Amplify') {
-            steps {
-                dir('ech-ry-site') {
-                    sh 'echo "Amplify configured for Cognito"'
-                    // Tu peux ajouter ici un script pour copier aws-exports.js ou configurer Amplify
+                    sh '''
+                        npm install
+                        npm install oidc-client-ts react-oidc-context --save
+                        echo "Dependencies for React + Cognito OIDC installed"
+                    '''
                 }
             }
         }
