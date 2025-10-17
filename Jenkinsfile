@@ -18,7 +18,7 @@ pipeline {
             }
         }
 
-        stage('Cleanup Workspace') {
+        stage('Clean Workspace') {
             steps {
                 script { clean_ws() }
             }
@@ -36,7 +36,19 @@ pipeline {
                     sh '''
                         npm install
                         npm install oidc-client-ts react-oidc-context --save
-                        echo "Dependencies for React + Cognito OIDC installed"
+                        echo "OIDC dependencies installed successfully"
+                    '''
+                }
+            }
+        }
+
+        stage('Configure OIDC') {
+            steps {
+                dir('ech-ry-site') {
+                    sh '''
+                        echo "OIDC configuration ready"
+                        # You can copy oidc-config.ts or .env setup here if needed
+                        # Example: cp scripts/oidc-config.ts src/oidc-config.ts
                     '''
                 }
             }
@@ -126,8 +138,8 @@ pipeline {
     }
 
     post {
-        always { echo "Pipeline terminée." }
-        success { echo "Pipeline réussie !" }
-        failure { echo "Pipeline échouée !" }
+        always { echo "Pipeline completed." }
+        success { echo "Pipeline succeeded!" }
+        failure { echo "Pipeline failed!" }
     }
 }
