@@ -16,28 +16,19 @@ pipeline {
 
         stage('Test Shared Library') {
             steps {
-                script {
-                    shared() // Fonction de test dans vars/shared.groovy
-                }
+                script { shared() }
             }
         }
 
         stage('Cleanup Workspace') {
             steps {
-                script {
-                    clean_ws() // Fonction dans vars/clean_ws.groovy
-                }
+                script { clean_ws() }
             }
         }
 
         stage('Clone Repository') {
             steps {
-                script {
-                    clone(
-                        'https://github.com/taher-bedhief/ech-ry-site.git',
-                        env.GIT_BRANCH
-                    )
-                }
+                script { clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH) }
             }
         }
 
@@ -50,10 +41,7 @@ pipeline {
             }
             steps {
                 dir("${env.WORKSPACE}") {
-                    // Correction du problème de dépendances
-                    sh '''
-                        npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-                    '''
+                    sh 'npm install --legacy-peer-deps'
                 }
             }
         }
@@ -89,45 +77,21 @@ pipeline {
         }
 
         stage('Run Unit Tests') {
-            steps {
-                script {
-                    run_tests()
-                }
-            }
+            steps { script { run_tests() } }
         }
 
         stage('Security Scan with Trivy') {
-            steps {
-                script {
-                    trivy_scan()
-                }
-            }
+            steps { script { trivy_scan() } }
         }
 
         stage('Push Docker Images') {
             parallel {
                 stage('Push Main App Image') {
-                    steps {
-                        script {
-                            docker_push(
-                                imageName: env.DOCKER_IMAGE_NAME,
-                                imageTag: env.DOCKER_IMAGE_TAG,
-                                credentials: 'crd_dockerhub'
-                            )
-                        }
-                    }
+                    steps { script { docker_push(imageName: env.DOCKER_IMAGE_NAME, imageTag: env.DOCKER_IMAGE_TAG, credentials: 'crd_dockerhub') } }
                 }
 
                 stage('Push Migration Image') {
-                    steps {
-                        script {
-                            docker_push(
-                                imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
-                                imageTag: env.DOCKER_IMAGE_TAG,
-                                credentials: 'crd_dockerhub'
-                            )
-                        }
-                    }
+                    steps { script { docker_push(imageName: env.DOCKER_MIGRATION_IMAGE_NAME, imageTag: env.DOCKER_IMAGE_TAG, credentials: 'crd_dockerhub') } }
                 }
             }
         }
@@ -148,14 +112,8 @@ pipeline {
     }
 
     post {
-        always {
-            echo 'Pipeline completed.'
-        }
-        success {
-            echo '✅ Pipeline succeeded!'
-        }
-        failure {
-            echo '❌ Pipeline failed!'
-        }
+        always { echo 'Pipeline completed.' }
+        success { echo '✅ Pipeline succeeded!' }
+        failure { echo '❌ Pipeline failed!' }
     }
 }
