@@ -8,7 +8,7 @@ spec:
     spec:
       containers:
       - name: migration
-        image: taher2bedhief/echry-migration:1
+        image: taher2bedhief/echry-migration:2
         imagePullPolicy: Always
         env:
         - name: MONGODB_URI
