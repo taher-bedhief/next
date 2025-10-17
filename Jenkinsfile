@@ -1,12 +1,7 @@
 @Library('shared') _
 
 pipeline {
-    agent {
-        docker {
-            image 'node:20-bullseye' // Agent Node.js pour npm
-            args '-u root:root'       // Permet les permissions root si besoin
-        }
-    }
+    agent any
 
     environment {
         DOCKER_IMAGE_NAME = "taher2bedhief/echry-app"
@@ -14,15 +9,12 @@ pipeline {
         DOCKER_IMAGE_TAG = "${env.BUILD_NUMBER}"
         GITHUB_CREDENTIALS = credentials('crd_github')
         GIT_BRANCH = "main"
-    }
-
-    options {
-        skipDefaultCheckout(true)
-        timeout(time: 60, unit: 'MINUTES')
+        WORKSPACE_PATH = "/workspace"
     }
 
     stages {
         stage('Test Shared Library') {
+            agent any
             steps {
                 script {
                     shared()
@@ -31,6 +23,7 @@ pipeline {
         }
 
         stage('Cleanup Workspace') {
+            agent any
             steps {
                 script {
                     clean_ws()
@@ -39,6 +32,7 @@ pipeline {
         }
 
         stage('Clone Repository') {
+            agent any
             steps {
                 script {
                     clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH)
@@ -47,9 +41,14 @@ pipeline {
         }
 
         stage('Install Dependencies') {
+            agent {
+                docker {
+                    image 'node:20-bullseye'
+                    args "-u root:root -v ${env.WORKSPACE}:/workspace"
+                }
+            }
             steps {
-                script {
-                    echo "Installing npm dependencies..."
+                dir("${env.WORKSPACE}") {
                     sh 'npm ci'
                     sh 'npm install oidc-client-ts react-oidc-context --save'
                 }
@@ -59,6 +58,7 @@ pipeline {
         stage('Build Docker Images') {
             parallel {
                 stage('Build Main App Image') {
+                    agent any
                     steps {
                         script {
                             docker_build(
@@ -70,7 +70,9 @@ pipeline {
                         }
                     }
                 }
+
                 stage('Build Migration Image') {
+                    agent any
                     steps {
                         script {
                             docker_build(
@@ -86,6 +88,7 @@ pipeline {
         }
 
         stage('Run Unit Tests') {
+            agent any
             steps {
                 script {
                     run_tests()
@@ -94,6 +97,7 @@ pipeline {
         }
 
         stage('Security Scan with Trivy') {
+            agent any
             steps {
                 script {
                     trivy_scan()
@@ -104,6 +108,7 @@ pipeline {
         stage('Push Docker Images') {
             parallel {
                 stage('Push Main App Image') {
+                    agent any
                     steps {
                         script {
                             docker_push(
@@ -114,7 +119,9 @@ pipeline {
                         }
                     }
                 }
+
                 stage('Push Migration Image') {
+                    agent any
                     steps {
                         script {
                             docker_push(
@@ -129,6 +136,7 @@ pipeline {
         }
 
         stage('Update Kubernetes Manifests') {
+            agent any
             steps {
                 script {
                     update_k8s_manifests(
