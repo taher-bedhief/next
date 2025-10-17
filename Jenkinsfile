@@ -39,7 +39,7 @@ pipeline {
             }
         }
 
-        stage('Configure Amplify (Optional)') {
+        stage('Configure Amplify') {
             steps {
                 dir('ech-ry-site') {
                     sh 'echo "Amplify configured for Cognito"'
