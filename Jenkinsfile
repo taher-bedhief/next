@@ -9,33 +9,30 @@ pipeline {
         DOCKER_IMAGE_TAG = "${env.BUILD_NUMBER}"
         GITHUB_CREDENTIALS = credentials('crd_github')
         GIT_BRANCH = "main"
-        WORKSPACE_PATH = "/workspace"
+        WORKSPACE_PATH = "${env.WORKSPACE}"
     }
 
     stages {
         stage('Test Shared Library') {
-            agent any
             steps {
                 script {
-                    shared()
+                    shared() // Fonction de test dans vars/shared.groovy
                 }
             }
         }
 
         stage('Cleanup Workspace') {
-            agent any
             steps {
                 script {
-                    clean_ws()
+                    clean_ws() // Fonction dans vars/clean_ws.groovy
                 }
             }
         }
 
         stage('Clone Repository') {
-            agent any
             steps {
                 script {
-                    clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH)
+                    clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH) // Fonction dans vars/clone.groovy
                 }
             }
         }
@@ -58,7 +55,6 @@ pipeline {
         stage('Build Docker Images') {
             parallel {
                 stage('Build Main App Image') {
-                    agent any
                     steps {
                         script {
                             docker_build(
@@ -66,13 +62,12 @@ pipeline {
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID',
                                 context: '.'
-                            )
+                            ) // Fonction dans vars/docker_build.groovy
                         }
                     }
                 }
 
                 stage('Build Migration Image') {
-                    agent any
                     steps {
                         script {
                             docker_build(
@@ -88,19 +83,17 @@ pipeline {
         }
 
         stage('Run Unit Tests') {
-            agent any
             steps {
                 script {
-                    run_tests()
+                    run_tests() // Fonction dans vars/run_tests.groovy
                 }
             }
         }
 
         stage('Security Scan with Trivy') {
-            agent any
             steps {
                 script {
-                    trivy_scan()
+                    trivy_scan() // Fonction dans vars/trivy_scan.groovy
                 }
             }
         }
@@ -108,20 +101,18 @@ pipeline {
         stage('Push Docker Images') {
             parallel {
                 stage('Push Main App Image') {
-                    agent any
                     steps {
                         script {
                             docker_push(
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 credentials: 'crd_dockerhub'
-                            )
+                            ) // Fonction dans vars/docker_push.groovy
                         }
                     }
                 }
 
                 stage('Push Migration Image') {
-                    agent any
                     steps {
                         script {
                             docker_push(
@@ -136,7 +127,6 @@ pipeline {
         }
 
         stage('Update Kubernetes Manifests') {
-            agent any
             steps {
                 script {
                     update_k8s_manifests(
@@ -145,7 +135,7 @@ pipeline {
                         gitCredentials: 'crd_github',
                         gitUserName: 'Jenkins CI',
                         gitUserEmail: 'tbedhief20@gmail.com'
-                    )
+                    ) // Fonction dans vars/update_k8s_manifests.groovy
                 }
             }
         }
