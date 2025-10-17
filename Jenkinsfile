@@ -13,6 +13,7 @@ pipeline {
     }
 
     stages {
+
         stage('Test Shared Library') {
             steps {
                 script {
@@ -32,7 +33,10 @@ pipeline {
         stage('Clone Repository') {
             steps {
                 script {
-                    clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH) // Fonction dans vars/clone.groovy
+                    clone(
+                        'https://github.com/taher-bedhief/ech-ry-site.git',
+                        env.GIT_BRANCH
+                    )
                 }
             }
         }
@@ -41,13 +45,15 @@ pipeline {
             agent {
                 docker {
                     image 'node:20-bullseye'
-                    args "-u root:root -v ${env.WORKSPACE}:/workspace"
+                    args '-u root:root'
                 }
             }
             steps {
                 dir("${env.WORKSPACE}") {
-                    sh 'npm ci'
-                    sh 'npm install oidc-client-ts react-oidc-context --save'
+                    // Correction du problème de dépendances
+                    sh '''
+                        npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+                    '''
                 }
             }
         }
@@ -62,7 +68,7 @@ pipeline {
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID',
                                 context: '.'
-                            ) // Fonction dans vars/docker_build.groovy
+                            )
                         }
                     }
                 }
@@ -85,7 +91,7 @@ pipeline {
         stage('Run Unit Tests') {
             steps {
                 script {
-                    run_tests() // Fonction dans vars/run_tests.groovy
+                    run_tests()
                 }
             }
         }
@@ -93,7 +99,7 @@ pipeline {
         stage('Security Scan with Trivy') {
             steps {
                 script {
-                    trivy_scan() // Fonction dans vars/trivy_scan.groovy
+                    trivy_scan()
                 }
             }
         }
@@ -107,7 +113,7 @@ pipeline {
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 credentials: 'crd_dockerhub'
-                            ) // Fonction dans vars/docker_push.groovy
+                            )
                         }
                     }
                 }
@@ -135,7 +141,7 @@ pipeline {
                         gitCredentials: 'crd_github',
                         gitUserName: 'Jenkins CI',
                         gitUserEmail: 'tbedhief20@gmail.com'
-                    ) // Fonction dans vars/update_k8s_manifests.groovy
+                    )
                 }
             }
         }
@@ -146,10 +152,10 @@ pipeline {
             echo 'Pipeline completed.'
         }
         success {
-            echo 'Pipeline succeeded!'
+            echo '✅ Pipeline succeeded!'
         }
         failure {
-            echo 'Pipeline failed!'
+            echo '❌ Pipeline failed!'
         }
     }
 }
