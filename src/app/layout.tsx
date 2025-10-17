@@ -1,4 +1,6 @@
-import { CognitoProvider } from "@/lib/CognitoProvider";
+"use client";
+
+import { CognitoProvider } from "@/lib/cognitoProvider"; // 👈 respecte bien la casse du fichier
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
@@ -32,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             enableSystem
             disableTransitionOnChange
           >
-            {/* Remplacement de AuthProvider par CognitoProvider */}
+            {/* 🔒 Intégration Cognito Auth Provider */}
             <CognitoProvider>
               <div className="flex min-h-screen flex-col">
                 <header>
