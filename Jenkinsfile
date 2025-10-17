@@ -1,7 +1,12 @@
 @Library('shared') _
 
 pipeline {
-    agent any
+    agent {
+        docker {
+            image 'node:20-bullseye' // Agent Node.js pour npm
+            args '-u root:root'       // Permet les permissions root si besoin
+        }
+    }
 
     environment {
         DOCKER_IMAGE_NAME = "taher2bedhief/echry-app"
@@ -40,9 +45,7 @@ pipeline {
             steps {
                 script {
                     echo "Installing npm dependencies..."
-                    // Installer toutes les dépendances du package.json
                     sh 'npm ci'
-                    // Installer oidc-client-ts et react-oidc-context si nécessaire
                     sh 'npm install oidc-client-ts react-oidc-context --save'
                 }
             }
