@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { LuLoader } from "react-icons/lu";
-import { FcGoogle, FcFacebook } from "react-icons/fc";
+import { FcGoogle } from "react-icons/fc"; // on garde Google
+import { FaFacebook } from "react-icons/fa"; // Remplace FcFacebook par FaFacebook
 import { useState } from "react";
 import { useAuth } from "react-oidc-context";
 
@@ -39,7 +40,6 @@ export function LoginForm({}: LoginFormProps) {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     try {
-      // Ici on utilise Cognito pour login avec username/password
       await auth.signinRedirect({
         extraQueryParams: {
           login_hint: values.email,
@@ -116,7 +116,7 @@ export function LoginForm({}: LoginFormProps) {
           className="w-full flex items-center gap-2"
           onClick={() => handleFederatedLogin("Facebook")}
         >
-          <FcFacebook className="text-xl" />
+          <FaFacebook className="text-xl" />
           Login with Facebook
         </Button>
       </form>
