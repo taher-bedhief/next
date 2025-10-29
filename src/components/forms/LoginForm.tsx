@@ -1,7 +1,10 @@
 "use client";
-import { useForm } from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
+
+import { createCookies } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -12,57 +15,95 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  User,
+  setAuthenticated,
+  setCurrentUser,
+} from "@/lib/features/auth/authSlice";
+import fetchData from "@/lib/fetchDataFromApi";
+import { useAppSelector } from "@/lib/hooks";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Dispatch, SetStateAction, useState } from "react";
+import { FcGoogle } from "react-icons/fc";
 import { LuLoader } from "react-icons/lu";
-import { FcGoogle } from "react-icons/fc"; // on garde Google
-import { FaFacebook } from "react-icons/fa"; // Remplace FcFacebook par FaFacebook
-import { useState } from "react";
-import { useAuth } from "react-oidc-context";
+import { useDispatch } from "react-redux";
+import { useToast } from "../ui/use-toast";
 
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
-type LoginFormProps = {};
+type LoginFormProps = {
+  setIsOpen?: Dispatch<SetStateAction<boolean>>;
+};
 
-export function LoginForm({}: LoginFormProps) {
-  const auth = useAuth();
+export function LoginForm({ setIsOpen }: LoginFormProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const { cartItems } = useAppSelector((state) => state.cartSlice);
+  const dispatch = useDispatch();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      email: "",
-      password: "",
+      email: "demo@gmail.com",
+      password: "test1234",
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    try {
-      await auth.signinRedirect({
-        extraQueryParams: {
-          login_hint: values.email,
-        },
-      });
-    } catch (error) {
-      console.error(error);
-      setIsLoading(false);
-    }
-  };
 
-  const handleFederatedLogin = (provider: "Google" | "Facebook") => {
-    setIsLoading(true);
-    auth.signinRedirect({
-      extraQueryParams: {
-        identity_provider: provider,
-      },
-    });
-  };
+    try {
+      const res = await fetchData.post("/auth/login", values);
+      await createCookies(res.data.token);
+      dispatch(setCurrentUser(res.data.user as User));
+      dispatch(setAuthenticated(true));
+      form.reset();
+      setIsLoading(false);
+      setIsOpen && setIsOpen(false);
+      
+      toast({
+        title: "Success",
+        description: "You have successfully Logged in",
+        variant: "success",
+      });
+
+      // Handle redirection based on redirect parameter
+      const redirectTo = searchParams.get('redirect');
+      if (redirectTo) {
+        if (redirectTo === '/checkout' && cartItems.length === 0) {
+          router.replace('/');
+          toast({
+            title: "Empty Cart",
+            description: "Please add items to your cart before checking out",
+            variant: "default",
+          });
+        } else {
+          router.replace(redirectTo);
+        }
+      } else {
+        router.replace('/');
+      }
+    } catch (error: any) {
+      setIsLoading(false);
+      toast({
+        title: "Authentication failed",
+        description: error.response?.data?.error || "Please try again",
+        variant: "destructive",
+      });
+    }
+  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="flex flex-col gap-3"
+      >
         <FormField
           control={form.control}
           name="email"
@@ -70,7 +111,11 @@ export function LoginForm({}: LoginFormProps) {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="Enter your email" {...field} />
+                <Input
+                  type="email"
+                  placeholder="Enter your email"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -83,14 +128,22 @@ export function LoginForm({}: LoginFormProps) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input type="password" placeholder="Enter your password" {...field} />
+                <Input
+                  type="password"
+                  placeholder="Enter your password"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <Button type="submit" className="w-full mt-2" disabled={isLoading}>
+        <Button
+          type="submit"
+          className="w-full mt-2"
+          disabled={isLoading}
+        >
           {isLoading ? (
             <span className="flex items-center gap-2">
               <LuLoader className="animate-spin" /> Please wait...
@@ -104,20 +157,9 @@ export function LoginForm({}: LoginFormProps) {
           type="button"
           variant="outline"
           className="w-full flex items-center gap-2"
-          onClick={() => handleFederatedLogin("Google")}
         >
           <FcGoogle className="text-xl" />
           Login with Google
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full flex items-center gap-2"
-          onClick={() => handleFederatedLogin("Facebook")}
-        >
-          <FaFacebook className="text-xl" />
-          Login with Facebook
         </Button>
       </form>
     </Form>

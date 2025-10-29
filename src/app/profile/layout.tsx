@@ -1,26 +1,59 @@
-import ProfileSidebar from "@/components/profile/ProfileSidebar";
-import React from "react";
-import CognitoProvider from "@/lib/cognitoProvider";
+import type { Metadata } from "next";
+import { Roboto } from "next/font/google";
+import "./globals.css";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import AddedCart from "@/components/AddedCart";
+import StoreProvider from "@/app/StoreProvider";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import MobileBottomMenu from "@/components/MobileBottomMenu";
+import { Toaster } from "@/components/ui/toaster";
+import ScrollToTopBtn from "@/components/ScrollToTopBtn";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 
-const layout = ({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) => {
-  return (
-    <div className="profile-page">
-      <div className="container">
-        <div className="flex gap-7 pt-12 pb-20 flex-col lg:flex-row">
-          <div className="left bg-secondary rounded-lg min-w-[270px] lg:h-fit lg:sticky top-0 left-0">
-            <ProfileSidebar />
-          </div>
-          <div className="right flex-1 lg:max-w-[calc(100%-300px)] bg-secondary p-5 rounded-lg">
-            {children}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["100", "300", "400", "500", "700", "900"],
+});
+
+export const metadata: Metadata = {
+  title: "EasyShop - Your One-Stop Shopping Destination",
+  description: "Shop the latest trends in fashion, electronics, and more.",
 };
 
-export default layout;
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body className={roboto.className}>
+        <StoreProvider>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <AuthProvider>
+              <div className="flex min-h-screen flex-col">
+                <header>
+                  <Navbar />
+                </header>
+                <main className="flex-1">
+                  {children}
+                </main>
+                <Footer />
+                <AddedCart />
+                <MobileBottomMenu />
+                <ScrollToTopBtn />
+                <Toaster />
+              </div>
+            </AuthProvider>
+          </ThemeProvider>
+        </StoreProvider>
+      </body>
+    </html>
+  );
+}
