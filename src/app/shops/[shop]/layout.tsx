@@ -6,6 +6,7 @@ import SidebarOne from "@/components/sidebars/SidebarOne";
 import SidebarTwo from "@/components/sidebars/SidebarTwo";
 import layoutSettings from "@/lib/layoutSettings";
 import { notFound } from "next/navigation";
+import CognitoProvider from "@/lib/cognitoProvider";
 import React from "react";
 
 const medicineBannerImages = [

@@ -1,5 +1,6 @@
 import ProfileSidebar from "@/components/profile/ProfileSidebar";
 import React from "react";
+import CognitoProvider from "@/lib/cognitoProvider";
 
 const layout = ({
   children,
