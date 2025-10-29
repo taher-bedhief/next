@@ -1,4 +1,4 @@
-import { CognitoProvider } from "@/lib/cognitoProvider"; // 👈 respecte bien la casse du fichier
+import CognitoProvider from "@/lib/cognitoProvider"; 
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
