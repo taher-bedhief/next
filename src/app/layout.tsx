@@ -1,5 +1,3 @@
-"use client";
-
 import { CognitoProvider } from "@/lib/cognitoProvider"; // 👈 respecte bien la casse du fichier
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";

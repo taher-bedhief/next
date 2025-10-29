@@ -12,7 +12,7 @@ data "aws_ami" "os_image" {
 }
 
 resource "aws_key_pair" "deployer" {
-  key_name   = "terra-automate-key"
+  key_name   = "terraform-key.pub"
   public_key = file("terra-key.pub")
 }
 
@@ -20,6 +20,7 @@ resource "aws_security_group" "allow_user_to_connect" {
   name        = "allow TLS"
   description = "Allow user to connect"
   vpc_id      = module.vpc.vpc_id
+
   dynamic "ingress" {
     for_each = [
       { description = "port 22 allow", from = 22, to = 22, protocol = "tcp", cidr = ["0.0.0.0/0"] },
@@ -37,13 +38,12 @@ resource "aws_security_group" "allow_user_to_connect" {
   }
 
   egress {
-    description = " allow all outgoing traffic "
+    description = "Allow all outgoing traffic"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-
 
   tags = {
     Name = "mysecurity"
@@ -52,19 +52,20 @@ resource "aws_security_group" "allow_user_to_connect" {
 
 resource "aws_instance" "testinstance" {
   ami                    = data.aws_ami.os_image.id
-  instance_type          = var.instance_type
+  instance_type          = "t3.medium"  # On-Demand par défaut
   key_name               = aws_key_pair.deployer.key_name
   vpc_security_group_ids = [aws_security_group.allow_user_to_connect.id]
   subnet_id              = module.vpc.public_subnets[0]
   user_data              = file("${path.module}/install_tools.sh")
-  tags = {
-    Name = "Jenkins-Automate"
-  }
+
   root_block_device {
     volume_size = 20
     volume_type = "gp3"
   }
 
+  tags = {
+    Name = "Jenkins-Server"
+  }
 }
 
 resource "aws_eip" "jenkins_server_ip" {
