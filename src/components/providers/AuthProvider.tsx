@@ -1,40 +1,49 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
-import { setAuthenticated, setCurrentUser } from '@/lib/features/auth/authSlice';
-import fetchData from '@/lib/fetchDataFromApi';
+import React, { useEffect } from "react";
+import { AuthProvider as OIDCProvider, useAuth as useOIDCAuth } from "react-oidc-context";
+import { useDispatch } from "react-redux";
+import { setAuthenticated, setCurrentUser } from "@/lib/features/auth/authSlice";
+import cognitoAuthConfig from "@/oidc-config";
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+/**
+ * Fournit la logique Cognito / Google OAuth à toute l'application
+ */
+const CognitoProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  return (
+    <OIDCProvider {...cognitoAuthConfig}>
+      <AuthSync>{children}</AuthSync>
+    </OIDCProvider>
+  );
+};
+
+export default CognitoProvider;
+
+/**
+ * Synchronise l'état utilisateur Cognito avec Redux
+ */
+const AuthSync: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const dispatch = useDispatch();
+  const auth = useOIDCAuth();
 
   useEffect(() => {
-    const checkAuthStatus = async () => {
-      try {
-        const response = await fetch('/api/auth/check');
-        if (response.ok) {
-          // Get user data if authenticated
-          const userResponse = await fetchData.get('/auth/me');
-          if (userResponse?.data) {
-            dispatch(setCurrentUser(userResponse.data));
-            dispatch(setAuthenticated(true));
-          }
-        } else {
-          // Clear auth state if not authenticated
-          dispatch(setAuthenticated(false));
-          dispatch(setCurrentUser(null));
-          localStorage.removeItem('currentUser');
-        }
-      } catch (error) {
-        console.error('Error checking auth status:', error);
-        dispatch(setAuthenticated(false));
-        dispatch(setCurrentUser(null));
-        localStorage.removeItem('currentUser');
-      }
-    };
+    if (auth.user) {
+      // Mappe les infos utilisateur Cognito vers ton type Redux
+      const mappedUser = {
+        id: auth.user.profile.sub, // sub = identifiant unique
+        name: auth.user.profile.name || "Unknown",
+        email: auth.user.profile.email || "",
+      };
 
-    checkAuthStatus();
-  }, [dispatch]);
+      dispatch(setCurrentUser(mappedUser));
+      dispatch(setAuthenticated(true));
+      localStorage.setItem("currentUser", JSON.stringify(mappedUser));
+    } else {
+      dispatch(setCurrentUser(null));
+      dispatch(setAuthenticated(false));
+      localStorage.removeItem("currentUser");
+    }
+  }, [auth.user, dispatch]);
 
   return <>{children}</>;
-}
+};

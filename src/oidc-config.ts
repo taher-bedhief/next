@@ -1,9 +1,13 @@
-const cognitoAuthConfig = {
-  authority: "https://cognito-idp.eu-west-3.amazonaws.com/eu-west-3_fiwiObcs8",
-  client_id: "59mtaokatu9i8d3smkuec4m8ij",
-  redirect_uri: "https://www.ech-ry.com",
-  response_type: "code",
-  scope: "phone openid email",
+// src/oidc-config.ts
+import { AuthProviderProps } from "react-oidc-context";
+
+// Configuration Cognito / Google OAuth
+const cognitoAuthConfig: AuthProviderProps = {
+  authority: process.env.NEXT_PUBLIC_COGNITO_DOMAIN!,      // Domaine Cognito
+  client_id: process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID!,   // Client ID
+  redirect_uri: process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI!, // URI de redirection
+  response_type: "code",                                    // Flow OAuth2
+  scope: process.env.NEXT_PUBLIC_COGNITO_SCOPES!,          // Scopes: openid email profile
 };
 
 export default cognitoAuthConfig;
