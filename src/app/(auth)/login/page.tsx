@@ -1,7 +1,13 @@
+// src/app/login/page.tsx
+"use client"; // nécessaire si tu as des hooks ou événements côté client
+
 import React from "react";
 import Logo from "@/assets/Logo";
 import { LoginForm } from "@/components/forms/LoginForm";
 import Link from "next/link";
+
+// Empêche la génération statique de la page
+export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
   // Redirection vers Cognito Hosted UI pour Google OAuth
@@ -12,8 +18,13 @@ export default function LoginPage() {
     const scope = encodeURIComponent("openid email profile");
     const responseType = "code";
 
+    if (!clientId || !domain || !redirectUri) {
+      console.error("Les variables d'environnement Cognito sont manquantes");
+      return;
+    }
+
     const loginUrl = `${domain}/login?client_id=${clientId}&response_type=${responseType}&scope=${scope}&redirect_uri=${encodeURIComponent(
-      redirectUri!
+      redirectUri
     )}`;
 
     window.location.href = loginUrl;
@@ -21,16 +32,15 @@ export default function LoginPage() {
 
   return (
     <div className="max-w-xl px-default mx-auto pt-12 pb-20">
-      {/* Logo et description */}
-      <div className="flex text-center flex-col items-center">
+      <div className="flex flex-col items-center text-center">
         <Logo />
         <p className="my-3">Login with your email & password</p>
       </div>
 
-      {/* Formulaire de login classique */}
+      {/* Formulaire login classique */}
       <LoginForm />
 
-      {/* Bouton Google OAuth */}
+      {/* Bouton OAuth Google */}
       <div className="flex justify-center mt-6">
         <button
           onClick={handleGoogleLogin}
@@ -40,8 +50,8 @@ export default function LoginPage() {
         </button>
       </div>
 
-      {/* Séparateur */}
-      <div className="flex-1 h-0.5 bg-muted my-6"></div>
+      {/* Ligne de séparation */}
+      <div className="my-6 h-0.5 bg-muted flex-1"></div>
 
       {/* Lien vers l'inscription */}
       <p className="text-center">

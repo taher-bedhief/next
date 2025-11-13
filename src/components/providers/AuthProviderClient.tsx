@@ -1,4 +1,3 @@
-// src/components/providers/AuthProviderClient.tsx
 "use client";
 
 import React from "react";

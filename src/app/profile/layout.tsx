@@ -1,4 +1,4 @@
-// src/app/layout.tsx
+
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
@@ -12,7 +12,7 @@ import MobileBottomMenu from "@/components/MobileBottomMenu";
 import { Toaster } from "@/components/ui/toaster";
 import ScrollToTopBtn from "@/components/ScrollToTopBtn";
 
-// AuthProvider doit être un client component
+// ✅ Import correct si tu gardes AuthProviderClient
 import AuthProviderClient from "@/components/providers/AuthProviderClient";
 
 const roboto = Roboto({
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             enableSystem
             disableTransitionOnChange
           >
-            {/* 🔒 AuthProvider côté client */}
+            {/* ✅ AuthProviderClient ici */}
             <AuthProviderClient>
               <div className="flex min-h-screen flex-col">
                 <header>
