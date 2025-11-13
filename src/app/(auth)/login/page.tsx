@@ -23,7 +23,8 @@ export default function LoginPage() {
       return;
     }
 
-    const loginUrl = `${domain}/login?client_id=${clientId}&response_type=${responseType}&scope=${scope}&redirect_uri=${encodeURIComponent(
+    // ✅ Changement important : utiliser /oauth2/authorize
+    const loginUrl = `${domain}/oauth2/authorize?client_id=${clientId}&response_type=${responseType}&scope=${scope}&redirect_uri=${encodeURIComponent(
       redirectUri
     )}`;
 
