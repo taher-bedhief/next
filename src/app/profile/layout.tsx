@@ -1,6 +1,4 @@
 // src/app/layout.tsx
-"use client";
-
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
@@ -14,8 +12,8 @@ import MobileBottomMenu from "@/components/MobileBottomMenu";
 import { Toaster } from "@/components/ui/toaster";
 import ScrollToTopBtn from "@/components/ScrollToTopBtn";
 
-// 🔒 Cognito / Google OAuth provider
-import AuthProvider from "@/components/providers/AuthProvider";
+// AuthProvider doit être un client component
+import AuthProviderClient from "@/components/providers/AuthProviderClient";
 
 const roboto = Roboto({
   subsets: ["latin"],
@@ -38,8 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             enableSystem
             disableTransitionOnChange
           >
-            {/* 🔒 AuthProvider Cognito/Google OAuth */}
-            <AuthProvider>
+            {/* 🔒 AuthProvider côté client */}
+            <AuthProviderClient>
               <div className="flex min-h-screen flex-col">
                 <header>
                   <Navbar />
@@ -51,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <ScrollToTopBtn />
                 <Toaster />
               </div>
-            </AuthProvider>
+            </AuthProviderClient>
           </ThemeProvider>
         </StoreProvider>
       </body>
