@@ -65,18 +65,17 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
       form.reset();
       setIsLoading(false);
       setIsOpen && setIsOpen(false);
-      
+
       toast({
         title: "Success",
-        description: "You have successfully Logged in",
+        description: "You have successfully logged in",
         variant: "success",
       });
 
-      // Handle redirection based on redirect parameter
-      const redirectTo = searchParams.get('redirect');
+      const redirectTo = searchParams.get("redirect");
       if (redirectTo) {
-        if (redirectTo === '/checkout' && cartItems.length === 0) {
-          router.replace('/');
+        if (redirectTo === "/checkout" && cartItems.length === 0) {
+          router.replace("/");
           toast({
             title: "Empty Cart",
             description: "Please add items to your cart before checking out",
@@ -86,7 +85,7 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
           router.replace(redirectTo);
         }
       } else {
-        router.replace('/');
+        router.replace("/");
       }
     } catch (error: any) {
       setIsLoading(false);
@@ -97,6 +96,12 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
       });
     }
   }
+
+  const handleGoogleLogin = () => {
+    // Redirige vers Cognito Hosted UI (Google OAuth)
+    window.location.href =
+      "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/login?client_id=59mtaokatu9i8d3smkuec4m8ij&response_type=code&scope=email+openid+phone&redirect_uri=https%3A%2F%2Fwww.ech-ry.com";
+  };
 
   return (
     <Form {...form}>
@@ -111,11 +116,7 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
-                  type="email"
-                  placeholder="Enter your email"
-                  {...field}
-                />
+                <Input type="email" placeholder="Enter your email" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -139,11 +140,8 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
           )}
         />
 
-        <Button
-          type="submit"
-          className="w-full mt-2"
-          disabled={isLoading}
-        >
+        {/* Bouton Login classique */}
+        <Button type="submit" className="w-full mt-2" disabled={isLoading}>
           {isLoading ? (
             <span className="flex items-center gap-2">
               <LuLoader className="animate-spin" /> Please wait...
@@ -153,10 +151,12 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
           )}
         </Button>
 
+        {/* Bouton Google OAuth */}
         <Button
           type="button"
           variant="outline"
           className="w-full flex items-center gap-2"
+          onClick={handleGoogleLogin}
         >
           <FcGoogle className="text-xl" />
           Login with Google
