@@ -2,7 +2,7 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 // Type User compatible avec Cognito/Google
 export type User = {
-  id: string;  // ⚠️ string pour correspondre à sub de Cognito/Google
+  id: string;
   name: string;
   email: string;
   picture?: string;
@@ -14,13 +14,10 @@ export interface AuthState {
   currentUser: User | null;
 }
 
-// Initial state avec persistance locale
+// ✅ État initial sans localStorage (safe côté serveur)
 const initialState: AuthState = {
   isAuthenticated: false,
-  currentUser:
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("currentUser") as string) || null
-      : null,
+  currentUser: null,
 };
 
 export const authSlice = createSlice({
@@ -32,14 +29,19 @@ export const authSlice = createSlice({
     },
     removeCurrentUser: (state) => {
       state.currentUser = null;
-      localStorage.removeItem("currentUser");
+      state.isAuthenticated = false;
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("currentUser");
+      }
     },
     setCurrentUser: (state, action: PayloadAction<User | null>) => {
       state.currentUser = action.payload;
-      if (action.payload) {
-        localStorage.setItem("currentUser", JSON.stringify(action.payload));
-      } else {
-        localStorage.removeItem("currentUser");
+      if (typeof window !== "undefined") {
+        if (action.payload) {
+          localStorage.setItem("currentUser", JSON.stringify(action.payload));
+        } else {
+          localStorage.removeItem("currentUser");
+        }
       }
     },
   },

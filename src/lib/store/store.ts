@@ -1,14 +1,18 @@
 import { configureStore } from "@reduxjs/toolkit";
 import authReducer from "../features/auth/authSlice";
 
-export const store = configureStore({
-  reducer: {
-    auth: authReducer,
-  },
-});
+// Fonction pour créer le store (utile avec Next.js App Router)
+export const makeStore = () =>
+  configureStore({
+    reducer: {
+      auth: authReducer,
+    },
+  });
 
-// Type RootState pour useSelector
-export type RootState = ReturnType<typeof store.getState>;
+// Instance unique si tu veux l'utiliser directement (ex: tests)
+export const store = makeStore();
 
-// Type pour useDispatch
-export type AppDispatch = typeof store.dispatch;
+// ✅ Types pour TypeScript
+export type AppStore = ReturnType<typeof makeStore>;
+export type RootState = ReturnType<AppStore["getState"]>;
+export type AppDispatch = AppStore["dispatch"];

@@ -4,9 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSelector, useDispatch } from "react-redux";
-import { RootState } from "@/lib/store/store";
-
-import { AuthProvider, useAuth } from "react-oidc-context";
+import { RootState, AppDispatch } from "@/lib/store/store";
+import { useAuth } from "react-oidc-context";
 
 import {
   setAuthenticated,
@@ -22,18 +21,21 @@ import MobileMenu from "./MobileMenu";
 import Modal from "./Modal";
 
 export default function Navbar() {
-  const dispatch = useDispatch();
-  const { isAuthenticated, currentUser } = useSelector(
-    (state: RootState) => state.auth
-  );
+  const dispatch = useDispatch<AppDispatch>();
+
+  // ✅ Sécurisation : pas de destructuration directe
+  const authState = useSelector((state: RootState) => state.auth);
+  const isAuthenticated = authState?.isAuthenticated ?? false;
+  const currentUser = authState?.currentUser ?? null;
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isConfirm, setIsConfirm] = useState(false);
 
-  const auth = useAuth(); // useAuth() depuis react-oidc-context
+  const auth = useAuth();
 
-  // Vérifie si un utilisateur est connecté
   useEffect(() => {
+    if (!auth) return;
+
     if (auth.isAuthenticated && auth.user) {
       const user: User = {
         id: auth.user.profile.sub ?? "",
@@ -45,18 +47,17 @@ export default function Navbar() {
       dispatch(setAuthenticated(true));
     } else {
       dispatch(setAuthenticated(false));
+      dispatch(setCurrentUser(null));
     }
   }, [auth, dispatch]);
 
-  // Login via Cognito Hosted UI
   const handleLogin = () => {
-    auth.signinRedirect();
+    auth?.signinRedirect();
   };
 
-  // Logout
   const handleLogout = async () => {
     try {
-      await auth.signoutRedirect();
+      await auth?.signoutRedirect();
       dispatch(removeCurrentUser());
       dispatch(setAuthenticated(false));
       setIsConfirm(false);
@@ -88,34 +89,27 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* RIGHT PART */}
+          {/* RIGHT SIDE */}
           <div className="right flex gap-6 items-center">
             {/* DESKTOP LINKS */}
             <div className="links hidden lg:block">
               <ul className="flex gap-6 items-center">
-                <li>
-                  <Link href="/shops">Shops</Link>
-                </li>
-                <li>
-                  <Link href="/contact">Contact</Link>
-                </li>
-                <li>
-                  <Link href="/offers">Offers</Link>
-                </li>
+                <li><Link href="/shops">Shops</Link></li>
+                <li><Link href="/contact">Contact</Link></li>
+                <li><Link href="/offers">Offers</Link></li>
               </ul>
             </div>
 
-            {/* MOBILE MENU ICON */}
+            {/* MOBILE MENU BUTTON */}
             <button
               type="button"
               className="menu text-3xl hidden md:block lg:hidden"
-              title="menu"
               onClick={() => setIsMobileOpen(!isMobileOpen)}
             >
               <HiMenuAlt2 />
             </button>
 
-            {/* AUTH BUTTONS */}
+            {/* AUTH */}
             {!isAuthenticated ? (
               <button
                 onClick={handleLogin}
@@ -160,7 +154,6 @@ export default function Navbar() {
             >
               Non
             </button>
-
             <button
               type="button"
               onClick={handleLogout}
