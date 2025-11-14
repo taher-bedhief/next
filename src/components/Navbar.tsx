@@ -39,7 +39,6 @@ const Navbar = () => {
   const [isConfirm, setIsConfirm] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // 🔹 Accès Redux corrigé
   const { currentUser, isAuthenticated } = useAppSelector(
     (state) => state.authSlice
   );
@@ -66,6 +65,14 @@ const Navbar = () => {
     } catch (error) {
       console.log(error);
     }
+  };
+
+  const handleCognitoLogin = () => {
+    const cognitoDomain = "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com";
+    const clientId = "59mtaokatu9i8d3smkuec4m8ij";
+    const redirectUri = "https://www.ech-ry.com";
+    const url = `${cognitoDomain}/login?client_id=${clientId}&response_type=code&scope=email+openid+phone&redirect_uri=${encodeURIComponent(redirectUri)}`;
+    window.location.href = url;
   };
 
   return (
@@ -120,14 +127,13 @@ const Navbar = () => {
               <HiMenuAlt2 />
             </button>
 
+            {/* Bouton Join redirige vers Cognito */}
             {isAuthenticated && currentUser ? (
               <div className="profile">
                 <ProfileMenu setIsOpen={setIsConfirm} />
               </div>
             ) : (
-              <Link href="/login">
-                <Button>Join</Button>
-              </Link>
+              <Button onClick={handleCognitoLogin}>Join</Button>
             )}
 
             <div className="hidden lg:block">

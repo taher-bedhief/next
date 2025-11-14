@@ -33,11 +33,10 @@ type SignupFormProps = {
   setIsOpen?: Dispatch<SetStateAction<boolean>>;
 };
 
-const SignupForm = ({ setIsOpen }: SignupFormProps) => {
+export default function SignupForm({ setIsOpen }: SignupFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-
   const dispatch = useDispatch();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -53,15 +52,10 @@ const SignupForm = ({ setIsOpen }: SignupFormProps) => {
     setIsLoading(true);
 
     try {
-      console.log('Submitting registration form:', values);
       const res = await fetchData.post("/auth/register", values);
-      console.log('Registration response:', res.data);
 
       if (res.data.token) {
-        // First set the cookie
         await createCookies(res.data.token);
-        
-        // Then update the auth state
         dispatch(setAuthenticated(true));
         dispatch(setCurrentUser(res.data.user));
 
@@ -71,15 +65,11 @@ const SignupForm = ({ setIsOpen }: SignupFormProps) => {
           variant: "success",
         });
 
-        // Small delay to ensure state is updated
-        await new Promise(resolve => setTimeout(resolve, 100));
-        
         setIsLoading(false);
         setIsOpen && setIsOpen(false);
         router.push("/");
       }
     } catch (error: any) {
-      console.error('Registration error:', error?.response?.data);
       const errorMessage = error?.response?.data?.error || "Registration failed. Please try again.";
       
       toast({
@@ -93,29 +83,22 @@ const SignupForm = ({ setIsOpen }: SignupFormProps) => {
       } else if (errorMessage.includes("password")) {
         form.setError("password", { message: errorMessage });
       }
-      
+
       setIsLoading(false);
     }
   }
+
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-3"
-      >
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>name</FormLabel>
+              <FormLabel>Name</FormLabel>
               <FormControl>
-                <Input
-                  className="h-12"
-                  type="name"
-                  placeholder="Name"
-                  {...field}
-                />
+                <Input type="text" placeholder="Name" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -129,12 +112,7 @@ const SignupForm = ({ setIsOpen }: SignupFormProps) => {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
-                  className="h-12"
-                  type="email"
-                  placeholder="Email"
-                  {...field}
-                />
+                <Input type="email" placeholder="Email" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -148,23 +126,15 @@ const SignupForm = ({ setIsOpen }: SignupFormProps) => {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input
-                  className="h-12"
-                  type="password"
-                  placeholder="Password"
-                  {...field}
-                />
+                <Input type="password" placeholder="Password" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button
-          type="submit"
-          disabled={isLoading}
-          className="w-full mt-3 h-12 gap-3"
-        >
-          <span>Login</span>
+
+        <Button type="submit" disabled={isLoading} className="w-full mt-3 h-12 gap-3">
+          <span>Sign Up</span>
           {isLoading && (
             <span className="text-base animate-spin">
               <LuLoader />
@@ -177,18 +147,22 @@ const SignupForm = ({ setIsOpen }: SignupFormProps) => {
           <p className="text-muted">Or</p>
           <div className="flex-1 h-0.5 bg-muted"></div>
         </div>
+
+        {/* Google Sign-Up Button */}
         <Button
           type="button"
           className="w-full h-12 flex gap-4 bg-gray-900 border-input hover:text-white hover:bg-gray-800"
+          onClick={() =>
+            window.location.href =
+              "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/oauth2/authorize?identity_provider=Google&redirect_uri=https%3A%2F%2Fwww.ech-ry.com&response_type=code&client_id=59mtaokatu9i8d3smkuec4m8ij&scope=openid%20email%20profile"
+          }
         >
           <span className="text-3xl">
             <FcGoogle />
           </span>
-          <span>Signup with google</span>
+          <span>Sign Up with Google</span>
         </Button>
       </form>
     </Form>
   );
-};
-
-export default SignupForm;
+}
