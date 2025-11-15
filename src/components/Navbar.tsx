@@ -23,7 +23,6 @@ import Modal from "./Modal";
 export default function Navbar() {
   const dispatch = useDispatch<AppDispatch>();
 
-  // ✅ Sécurisation : pas de destructuration directe
   const authState = useSelector((state: RootState) => state.auth);
   const isAuthenticated = authState?.isAuthenticated ?? false;
   const currentUser = authState?.currentUser ?? null;
@@ -119,9 +118,21 @@ export default function Navbar() {
               </button>
             ) : (
               <div className="flex items-center gap-3">
+                {/* Avatar utilisateur */}
+                {currentUser?.picture && (
+                  <Image
+                    src={currentUser.picture}
+                    alt={currentUser.name ?? "Utilisateur"}
+                    width={32}
+                    height={32}
+                    className="rounded-full border"
+                  />
+                )}
+                {/* Nom utilisateur */}
                 <span className="font-semibold">
                   {currentUser?.name ?? "Utilisateur"}
                 </span>
+                {/* Bouton logout */}
                 <button
                   onClick={() => setIsConfirm(true)}
                   className="px-4 py-2 bg-red-600 text-white rounded-lg"
