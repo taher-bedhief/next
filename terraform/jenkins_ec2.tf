@@ -12,7 +12,7 @@ data "aws_ami" "os_image" {
 }
 
 resource "aws_key_pair" "deployer" {
-  key_name   = "terraform-key.pub"
+  key_name   = "terra-key.pub"
   public_key = file("terra-key.pub")
 }
 

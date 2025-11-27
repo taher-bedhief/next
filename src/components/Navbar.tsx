@@ -1,23 +1,24 @@
 "use client";
 
-import { authenticated, removeCookies } from "@/app/actions";
-import Logo from "@/assets/Logo";
-import { setAuthenticated } from "@/lib/features/auth/authSlice";
 import { useAppSelector } from "@/lib/hooks";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useDispatch } from "react-redux";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { HiMenuAlt2 } from "react-icons/hi";
 import { IoChevronDownOutline } from "react-icons/io5";
-import { useDispatch } from "react-redux";
+
+import Logo from "@/assets/Logo";
+import { setAuthenticated } from "@/lib/features/auth/authSlice";
+import { authenticated, removeCookies } from "@/app/actions";
+
 import MobileMenu from "./MobileMenu";
 import Modal from "./Modal";
 import { ProfileMenu } from "./ProfileMenu";
 import SearchBar from "./SearchBar";
 import { ToggleTheme } from "./ToggleTheme";
-import { LoginForm } from "./forms/LoginForm";
-import SignupForm from "./forms/SignupForm";
 import { Button } from "./ui/button";
+import LoginButton from "./LoginButton"; // le bouton OIDC
 
 const links = [
   { title: "Shops", url: "/shops" },
@@ -37,24 +38,22 @@ const links = [
 
 const Navbar = () => {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
+  const dispatch = useDispatch();
+  const { isAuthenticated } = useAppSelector((state) => state.authSlice);
+
   const [isConfirm, setIsConfirm] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  const { isAuthenticated } = useAppSelector((state) => state.authSlice);
-  const dispatch = useDispatch();
-
   useEffect(() => {
-    const authentication = async () => {
+    const checkAuth = async () => {
       try {
         const res = await authenticated();
         dispatch(setAuthenticated(res));
-      } catch (error) {
-        console.log(error);
+      } catch (err) {
+        console.log(err);
       }
     };
-
-    authentication();
+    checkAuth();
   }, [dispatch, isAuthenticated]);
 
   const handleLogout = async () => {
@@ -63,8 +62,8 @@ const Navbar = () => {
       setIsConfirm(false);
       dispatch(setAuthenticated(false));
       router.push("/login");
-    } catch (error) {
-      console.log(error);
+    } catch (err) {
+      console.log(err);
     }
   };
 
@@ -72,6 +71,7 @@ const Navbar = () => {
     <>
       <div className="navbar px-default py-3 bg-secondary shadow-lg border-b sticky top-0 left-0 z-50">
         <nav className="flex gap-6 items-center justify-between">
+          {/* Left: logo + search */}
           <div className="left flex gap-6 items-center flex-1">
             <Logo />
             <div className="search flex-1 max-w-sm hidden md:block">
@@ -79,8 +79,10 @@ const Navbar = () => {
             </div>
           </div>
 
+          {/* Right: links + buttons */}
           <div className="right flex gap-6 items-center">
             <div className="flex gap-5 items-center">
+              {/* Desktop links */}
               <div className="links hidden lg:block">
                 <ul className="flex gap-6 items-center">
                   {links.map((link) => (
@@ -90,22 +92,18 @@ const Navbar = () => {
                         className="flex gap-1 items-center group-hover:text-primary transition-colors duration-300"
                       >
                         <span>{link.title}</span>
-                        {link.subLinks && (
-                          <span>
-                            <IoChevronDownOutline />
-                          </span>
-                        )}
+                        {link.subLinks && <IoChevronDownOutline />}
                       </Link>
 
                       {link.subLinks && (
                         <ul className="invisible scale-95 translate-y-2 opacity-0 absolute top-[130%] right-0 w-[160px] border bg-card rounded-lg transition-all duration-150 shadow-lg p-0.5 group-hover:visible group-hover:scale-100 group-hover:translate-y-0 group-hover:opacity-100">
-                          {link.subLinks.map((link) => (
-                            <li key={link.url}>
+                          {link.subLinks.map((sublink) => (
+                            <li key={sublink.url}>
                               <Link
+                                href={sublink.url}
                                 className="block px-3 py-2 hover:bg-accent rounded-lg"
-                                href={link.url}
                               >
-                                {link.title}
+                                {sublink.title}
                               </Link>
                             </li>
                           ))}
@@ -117,6 +115,7 @@ const Navbar = () => {
               </div>
             </div>
 
+            {/* Mobile menu button */}
             <button
               type="button"
               className="menu text-3xl hidden md:block lg:hidden"
@@ -126,16 +125,24 @@ const Navbar = () => {
               <HiMenuAlt2 />
             </button>
 
+            {/* Profile menu (if authenticated) */}
             {isAuthenticated && (
               <div className="profile">
                 <ProfileMenu setIsOpen={setIsConfirm} />
               </div>
             )}
 
+            {/* Theme toggle */}
             <div className="hidden lg:block">
               <ToggleTheme />
             </div>
 
+            {/* Login / Logout button */}
+            <div className="hidden lg:block">
+              <LoginButton />
+            </div>
+
+            {/* Join button */}
             {!isAuthenticated && (
               <Link href="/login">
                 <Button>Join</Button>
@@ -145,8 +152,10 @@ const Navbar = () => {
         </nav>
       </div>
 
+      {/* Mobile menu */}
       <MobileMenu isOpen={isMobileOpen} setIsOpen={setIsMobileOpen} />
 
+      {/* Logout confirmation modal */}
       <Modal
         isOpen={isConfirm}
         setIsOpen={setIsConfirm}

@@ -1,6 +1,6 @@
-####################################
+########################################################
 # Security Group pour accès SSH
-####################################
+########################################################
 resource "aws_security_group" "node_group_remote_access" {
   name   = "allow-ssh-access"
   vpc_id = module.vpc.vpc_id
@@ -20,11 +20,13 @@ resource "aws_security_group" "node_group_remote_access" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
+  tags = local.tags
 }
 
-####################################
+########################################################
 # Module EKS
-####################################
+########################################################
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "~> 20.0"
@@ -92,7 +94,7 @@ module "eks" {
 
       instance_types = ["t3.medium"]
       capacity_type  = "SPOT"
-      disk_size      = 20
+      disk_size      = 50
       use_custom_launch_template = false
 
       remote_access = {
@@ -100,20 +102,16 @@ module "eks" {
         source_security_group_ids = [aws_security_group.node_group_remote_access.id]
       }
 
-      tags = {
-        Name        = "echry-ng"
-        Environment = "dev"
-        ExtraTag    = "echry-app"
-      }
+      tags = local.tags
     }
   }
 
   tags = local.tags
 }
 
-####################################
+########################################################
 # Récupération des instances EKS
-####################################
+########################################################
 data "aws_instances" "eks_nodes" {
   instance_tags = {
     "eks:cluster-name" = module.eks.cluster_name

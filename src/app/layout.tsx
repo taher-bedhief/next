@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
-import Providers from "./providers"; // wrapper client
+import Providers from "./providers"; // ton wrapper Cognito + autres providers
 
 const roboto = Roboto({
   subsets: ["latin"],
@@ -17,7 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={roboto.className}>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+        </Providers>
       </body>
     </html>
   );

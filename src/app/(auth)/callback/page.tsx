@@ -10,7 +10,7 @@ export default function CallbackPage() {
   // Dès que l'utilisateur est authentifié, on le redirige
   useEffect(() => {
     if (auth.isAuthenticated) {
-      router.push("/"); // redirige vers l'accueil
+      router.push("http://localhost:3000/"); // redirige vers l'accueil
     }
   }, [auth.isAuthenticated, router]);
 
