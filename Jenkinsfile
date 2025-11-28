@@ -6,7 +6,7 @@ pipeline {
     environment {
         DOCKER_IMAGE_NAME              = "taher2bedhief/echry-app"
         DOCKER_MIGRATION_IMAGE_NAME    = "taher2bedhief/echry-migration"
-        DOCKER_IMAGE_Tаг               = "${env.BUILD_NUMBER}"
+        DOCKER_IMAGE_TAG               = "${env.BUILD_NUMBER}"  // FIXED
         GITHUB_CREDENTIALS             = credentials('crd_github')
         GIT_BRANCH                     = "main"
         WORKSPACE_PATH                 = "${env.WORKSPACE}"
