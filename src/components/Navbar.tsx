@@ -10,7 +10,9 @@ import { IoChevronDownOutline } from "react-icons/io5";
 
 import Logo from "@/assets/Logo";
 import { setAuthenticated } from "@/lib/features/auth/authSlice";
-import { authenticated, removeCookies, getUser } from "@/app/actions";
+
+// ⚠️ Importer les actions côté client (axios + js-cookie)
+import { getUserClient, removeClientCookie } from "@/app/actions.client";
 
 import MobileMenu from "./MobileMenu";
 import Modal from "./Modal";
@@ -49,9 +51,9 @@ const Navbar = () => {
   useEffect(() => {
     const checkUser = async () => {
       try {
-        const user = await getUser();
+        const user = await getUserClient(); // ✅ version client
         if (user) {
-          setUserName(user.profile.name || user.profile.email);
+          setUserName(user.name || user.email);
           dispatch(setAuthenticated(true));
         } else {
           setUserName(null);
@@ -66,7 +68,7 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     try {
-      await removeCookies();
+      await removeClientCookie("token"); // ✅ supprime le cookie côté client
       setIsConfirm(false);
       setUserName(null);
       dispatch(setAuthenticated(false));

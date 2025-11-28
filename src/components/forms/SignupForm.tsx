@@ -1,6 +1,6 @@
 "use client";
 
-import Cookies from "js-cookie"; // ✅ Utiliser js-cookie côté client
+import Cookies from "js-cookie"; // ✅ Gestion des cookies côté client
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -55,8 +55,12 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
       const res = await fetchData.post("/auth/register", values);
 
       if (res.data.token) {
-        // ✅ Crée le cookie côté client
-        Cookies.set("token", res.data.token, { path: "/" });
+        // ✅ Crée le cookie côté client avec options sécurisées
+        Cookies.set("token", res.data.token, {
+          path: "/",
+          secure: true,
+          sameSite: "strict",
+        });
 
         dispatch(setAuthenticated(true));
         dispatch(setCurrentUser(res.data.user));
@@ -68,7 +72,7 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
         });
 
         setIsLoading(false);
-        setIsOpen && setIsOpen(false);
+        if (setIsOpen) setIsOpen(false);
         router.push("/");
       }
     } catch (error: any) {
@@ -90,6 +94,17 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
       setIsLoading(false);
     }
   }
+
+  const handleGoogleSignup = () => {
+    // ✅ Redirection vers Cognito Hosted UI (Google OAuth)
+    window.location.href =
+      "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/oauth2/authorize" +
+      "?identity_provider=Google" +
+      "&redirect_uri=https%3A%2F%2Fwww.ech-ry.com" +
+      "&response_type=code" +
+      "&client_id=59mtaokatu9i8d3smkuec4m8ij" +
+      "&scope=openid%20email%20profile";
+  };
 
   return (
     <Form {...form}>
@@ -162,10 +177,7 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
         <Button
           type="button"
           className="w-full h-12 flex gap-4 bg-gray-900 border-input hover:text-white hover:bg-gray-800"
-          onClick={() =>
-            (window.location.href =
-              "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/oauth2/authorize?identity_provider=Google&redirect_uri=https%3A%2F%2Fwww.ech-ry.com&response_type=code&client_id=59mtaokatu9i8d3smkuec4m8ij&scope=openid%20email%20profile")
-          }
+          onClick={handleGoogleSignup}
         >
           <span className="text-3xl">
             <FcGoogle />

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import Cookies from "js-cookie"; // ✅ Utiliser js-cookie côté client
+import Cookies from "js-cookie"; // ✅ Gestion des cookies côté client
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -61,8 +61,8 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
       const res = await fetchData.post("/auth/login", values);
 
       if (res.data.token) {
-        // ✅ Crée le cookie côté client
-        Cookies.set("token", res.data.token, { path: "/" });
+        // ✅ Crée le cookie côté client avec js-cookie
+        Cookies.set("token", res.data.token, { path: "/", secure: true, sameSite: "strict" });
 
         dispatch(setCurrentUser(res.data.user as User));
         dispatch(setAuthenticated(true));
