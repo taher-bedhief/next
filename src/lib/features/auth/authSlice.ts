@@ -2,10 +2,10 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 // Type User compatible avec Cognito/Google
 export type User = {
-  id: string;
-  name: string;
-  email: string;
-  picture?: string;
+  id?: string;       // ✅ optionnel
+  name?: string;     // ✅ optionnel
+  email: string;     // ✅ obligatoire
+  picture?: string;  // ✅ optionnel
   [key: string]: any;
 };
 

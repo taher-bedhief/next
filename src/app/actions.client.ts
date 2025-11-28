@@ -2,6 +2,13 @@
 
 import axios from "axios";
 import Cookies from "js-cookie";
+import jwtDecode from "jwt-decode";
+
+type CognitoIdToken = {
+  email?: string;
+  name?: string;
+  sub: string;
+};
 
 /**
  * Crée ou met à jour un cookie côté client
@@ -13,8 +20,8 @@ export const createClientCookie = (
 ) => {
   Cookies.set(name, value, {
     path: "/",
-    secure: true,
-    sameSite: "strict",
+    secure: true,          // ✅ garantit HTTPS
+    sameSite: "strict",    // ✅ empêche CSRF
     ...options,
   });
 };
@@ -34,7 +41,41 @@ export const getClientCookie = (name: string): string | undefined => {
 };
 
 /**
+ * Échange le code OAuth Cognito contre un token
+ */
+export const exchangeCodeForToken = async (code: string) => {
+  const params = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID!,
+    redirect_uri: process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI!,
+    code,
+  });
+
+  const res = await axios.post(
+    `${process.env.NEXT_PUBLIC_COGNITO_DOMAIN}/oauth2/token`,
+    params,
+    { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+  );
+
+  return res.data; // contient access_token, id_token, refresh_token
+};
+
+/**
+ * Récupère l’email depuis l’id_token Cognito
+ */
+export const getEmailFromIdToken = (idToken: string): string | null => {
+  try {
+    const decoded = jwtDecode<CognitoIdToken>(idToken);
+    return decoded.email || null;
+  } catch (err) {
+    console.error("JWT decode error:", err);
+    return null;
+  }
+};
+
+/**
  * Récupère les informations de l'utilisateur connecté côté client
+ * (via ton API /auth/me si tu veux compléter les infos)
  */
 export const getUserClient = async (): Promise<any | null> => {
   try {

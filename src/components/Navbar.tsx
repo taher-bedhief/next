@@ -9,9 +9,9 @@ import { HiMenuAlt2 } from "react-icons/hi";
 import { IoChevronDownOutline } from "react-icons/io5";
 
 import Logo from "@/assets/Logo";
-import { setAuthenticated } from "@/lib/features/auth/authSlice";
+import { setAuthenticated, setCurrentUser } from "@/lib/features/auth/authSlice";
 
-// ⚠️ Importer les actions côté client (axios + js-cookie)
+// ⚠️ Importer les actions côté client
 import { getUserClient, removeClientCookie } from "@/app/actions.client";
 
 import MobileMenu from "./MobileMenu";
@@ -41,23 +41,27 @@ const links = [
 const Navbar = () => {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { isAuthenticated } = useAppSelector((state) => state.authSlice);
+  const { isAuthenticated, currentUser } = useAppSelector((state) => state.authSlice);
 
-  const [userName, setUserName] = useState<string | null>(null);
   const [isConfirm, setIsConfirm] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // Vérifier l'authentification et récupérer le nom
+  // Vérifier l'authentification et récupérer l'utilisateur
   useEffect(() => {
     const checkUser = async () => {
       try {
-        const user = await getUserClient(); // ✅ version client
+        const user = await getUserClient();
         if (user) {
-          setUserName(user.name || user.email);
           dispatch(setAuthenticated(true));
+          dispatch(setCurrentUser({
+            id: user.sub ?? "",
+            name: user.name ?? "",
+            email: user.email ?? "",
+            picture: user.picture,
+          }));
         } else {
-          setUserName(null);
           dispatch(setAuthenticated(false));
+          dispatch(setCurrentUser(null));
         }
       } catch (err) {
         console.error(err);
@@ -68,10 +72,10 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     try {
-      await removeClientCookie("token"); // ✅ supprime le cookie côté client
+      await removeClientCookie("token");
       setIsConfirm(false);
-      setUserName(null);
       dispatch(setAuthenticated(false));
+      dispatch(setCurrentUser(null));
       router.push("/login");
     } catch (err) {
       console.log(err);
@@ -134,13 +138,11 @@ const Navbar = () => {
             </button>
 
             {/* Profile menu + Nom */}
-            {isAuthenticated && (
+            {isAuthenticated && currentUser && (
               <div className="profile flex items-center gap-2">
-                {userName && (
-                  <span className="font-medium text-sm text-primary">
-                    {userName}
-                  </span>
-                )}
+                <span className="font-medium text-sm text-primary">
+                  {currentUser.name || currentUser.email}
+                </span>
                 <ProfileMenu setIsOpen={setIsConfirm} />
               </div>
             )}
