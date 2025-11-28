@@ -7,7 +7,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Echry is the user-friendly Next.js eCommerce template perfect for launching your online store. With its clean design and customizable options, EasyShop makes selling online a breeze. Start building your dream store today and boost your online presence effortlessly!",
+    "EchRy is the user-friendly Next.js eCommerce template perfect for launching your online store. With its clean design and customizable options, EchRy makes selling online a breeze. Start building your dream store today and boost your online presence effortlessly!",
 };
 
 const ContactPage = () => {
