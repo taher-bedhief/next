@@ -4,12 +4,12 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE_NAME = "taher2bedhief/echry-app"
-        DOCKER_MIGRATION_IMAGE_NAME = "taher2bedhief/echry-migration"
-        DOCKER_IMAGE_TAG = "${env.BUILD_NUMBER}"
-        GITHUB_CREDENTIALS = credentials('crd_github')
-        GIT_BRANCH = "main"
-        WORKSPACE_PATH = "${env.WORKSPACE}"
+        DOCKER_IMAGE_NAME              = "taher2bedhief/echry-app"
+        DOCKER_MIGRATION_IMAGE_NAME    = "taher2bedhief/echry-migration"
+        DOCKER_IMAGE_Tаг               = "${env.BUILD_NUMBER}"
+        GITHUB_CREDENTIALS             = credentials('crd_github')
+        GIT_BRANCH                     = "main"
+        WORKSPACE_PATH                 = "${env.WORKSPACE}"
     }
 
     stages {
@@ -28,7 +28,12 @@ pipeline {
 
         stage('Clone Repository') {
             steps {
-                script { clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH) }
+                script {
+                    clone(
+                        'https://github.com/taher-bedhief/ech-ry-site.git',
+                        env.GIT_BRANCH
+                    )
+                }
             }
         }
 
@@ -41,13 +46,14 @@ pipeline {
             }
             steps {
                 dir("${env.WORKSPACE}") {
-                    sh 'npm install --legacy-peer-deps'
+                    sh 'npm ci --legacy-peer-deps'
                 }
             }
         }
 
         stage('Build Docker Images') {
             parallel {
+
                 stage('Build Main App Image') {
                     steps {
                         script {
@@ -77,21 +83,42 @@ pipeline {
         }
 
         stage('Run Unit Tests') {
-            steps { script { run_tests() } }
+            steps {
+                script { run_tests() }
+            }
         }
 
         stage('Security Scan with Trivy') {
-            steps { script { trivy_scan() } }
+            steps {
+                script { trivy_scan() }
+            }
         }
 
         stage('Push Docker Images') {
             parallel {
+
                 stage('Push Main App Image') {
-                    steps { script { docker_push(imageName: env.DOCKER_IMAGE_NAME, imageTag: env.DOCKER_IMAGE_TAG, credentials: 'crd_dockerhub') } }
+                    steps {
+                        script {
+                            docker_push(
+                                imageName: env.DOCKER_IMAGE_NAME,
+                                imageTag: env.DOCKER_IMAGE_TAG,
+                                credentials: 'crd_dockerhub'
+                            )
+                        }
+                    }
                 }
 
                 stage('Push Migration Image') {
-                    steps { script { docker_push(imageName: env.DOCKER_MIGRATION_IMAGE_NAME, imageTag: env.DOCKER_IMAGE_TAG, credentials: 'crd_dockerhub') } }
+                    steps {
+                        script {
+                            docker_push(
+                                imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
+                                imageTag: env.DOCKER_IMAGE_TAG,
+                                credentials: 'crd_dockerhub'
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -112,8 +139,14 @@ pipeline {
     }
 
     post {
-        always { echo 'Pipeline completed.' }
-        success { echo '✅ Pipeline succeeded!' }
-        failure { echo '❌ Pipeline failed!' }
+        always {
+            echo '📌 Pipeline finished.'
+        }
+        success {
+            echo '✅ Pipeline succeeded!'
+        }
+        failure {
+            echo '❌ Pipeline failed.'
+        }
     }
 }
