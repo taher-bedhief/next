@@ -1,6 +1,6 @@
 "use client";
 
-import { createCookies } from "@/app/actions";
+import Cookies from "js-cookie"; // ✅ Utiliser js-cookie côté client
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -55,7 +55,9 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
       const res = await fetchData.post("/auth/register", values);
 
       if (res.data.token) {
-        await createCookies(res.data.token);
+        // ✅ Crée le cookie côté client
+        Cookies.set("token", res.data.token, { path: "/" });
+
         dispatch(setAuthenticated(true));
         dispatch(setCurrentUser(res.data.user));
 
@@ -70,8 +72,9 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
         router.push("/");
       }
     } catch (error: any) {
-      const errorMessage = error?.response?.data?.error || "Registration failed. Please try again.";
-      
+      const errorMessage =
+        error?.response?.data?.error || "Registration failed. Please try again.";
+
       toast({
         title: "Registration failed",
         description: errorMessage,
@@ -90,7 +93,10 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="flex flex-col gap-3"
+      >
         <FormField
           control={form.control}
           name="name"
@@ -133,7 +139,11 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
           )}
         />
 
-        <Button type="submit" disabled={isLoading} className="w-full mt-3 h-12 gap-3">
+        <Button
+          type="submit"
+          disabled={isLoading}
+          className="w-full mt-3 h-12 gap-3"
+        >
           <span>Sign Up</span>
           {isLoading && (
             <span className="text-base animate-spin">
@@ -153,8 +163,8 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
           type="button"
           className="w-full h-12 flex gap-4 bg-gray-900 border-input hover:text-white hover:bg-gray-800"
           onClick={() =>
-            window.location.href =
-              "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/oauth2/authorize?identity_provider=Google&redirect_uri=https%3A%2F%2Fwww.ech-ry.com&response_type=code&client_id=59mtaokatu9i8d3smkuec4m8ij&scope=openid%20email%20profile"
+            (window.location.href =
+              "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/oauth2/authorize?identity_provider=Google&redirect_uri=https%3A%2F%2Fwww.ech-ry.com&response_type=code&client_id=59mtaokatu9i8d3smkuec4m8ij&scope=openid%20email%20profile")
           }
         >
           <span className="text-3xl">

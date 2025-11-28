@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { createCookies } from "@/app/actions";
+import Cookies from "js-cookie"; // ✅ Utiliser js-cookie côté client
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -22,7 +22,7 @@ import {
 } from "@/lib/features/auth/authSlice";
 import fetchData from "@/lib/fetchDataFromApi";
 import { useAppSelector } from "@/lib/hooks";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Dispatch, SetStateAction, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { LuLoader } from "react-icons/lu";
@@ -59,33 +59,38 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
 
     try {
       const res = await fetchData.post("/auth/login", values);
-      await createCookies(res.data.token);
-      dispatch(setCurrentUser(res.data.user as User));
-      dispatch(setAuthenticated(true));
-      form.reset();
-      setIsLoading(false);
-      setIsOpen && setIsOpen(false);
 
-      toast({
-        title: "Success",
-        description: "You have successfully logged in",
-        variant: "success",
-      });
+      if (res.data.token) {
+        // ✅ Crée le cookie côté client
+        Cookies.set("token", res.data.token, { path: "/" });
 
-      const redirectTo = searchParams.get("redirect");
-      if (redirectTo) {
-        if (redirectTo === "/checkout" && cartItems.length === 0) {
-          router.replace("/");
-          toast({
-            title: "Empty Cart",
-            description: "Please add items to your cart before checking out",
-            variant: "default",
-          });
+        dispatch(setCurrentUser(res.data.user as User));
+        dispatch(setAuthenticated(true));
+        form.reset();
+        setIsLoading(false);
+        setIsOpen && setIsOpen(false);
+
+        toast({
+          title: "Success",
+          description: "You have successfully logged in",
+          variant: "success",
+        });
+
+        const redirectTo = searchParams.get("redirect");
+        if (redirectTo) {
+          if (redirectTo === "/checkout" && cartItems.length === 0) {
+            router.replace("/");
+            toast({
+              title: "Empty Cart",
+              description: "Please add items to your cart before checking out",
+              variant: "default",
+            });
+          } else {
+            router.replace(redirectTo);
+          }
         } else {
-          router.replace(redirectTo);
+          router.replace("/");
         }
-      } else {
-        router.replace("/");
       }
     } catch (error: any) {
       setIsLoading(false);
