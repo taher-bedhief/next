@@ -1,39 +1,39 @@
-"use server";
+import axios from "axios";
 
-import { cookies } from 'next/headers';
+// Vérifie si l'utilisateur est authentifié (tu as déjà cette fonction)
+export const authenticated = async () => {
+  try {
+    const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {
+      withCredentials: true,
+    });
+    return !!res.data; // true si connecté, false sinon
+  } catch (err) {
+    return false;
+  }
+};
 
-export async function createCookies(token: string) {
-  const url = new URL(process.env.NEXTAUTH_URL || 'http://localhost:3000');
-  
-  // Log cookie creation
-  console.log('Creating cookie with domain:', url.hostname);
-  
-  cookies().set({
-    name: "token",
-    value: token,
-    httpOnly: false, // Allow client-side access
-    secure: false, // Set to false for HTTP on EC2
-    sameSite: "lax",
-    path: "/",
-    domain: url.hostname === 'localhost' ? 'localhost' : undefined, // Let browser set domain for EC2
-    maxAge: 30 * 24 * 60 * 60, // 30 days
-  });
-}
+// Nouvelle fonction pour récupérer les infos de l'utilisateur
+export const getUser = async () => {
+  try {
+    const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {
+      withCredentials: true,
+    });
+    return res.data; // retourne un objet utilisateur, par ex { name: "Taher", email: "..." }
+  } catch (err) {
+    console.error("getUser error:", err);
+    return null;
+  }
+};
 
-export async function removeCookies() {
-  cookies().delete({
-    name: "token",
-    path: "/",
-  });
-}
-
-export async function getCookies(name: string) {
-  const cookieStore = cookies();
-  const cookie = await cookieStore.get(name);
-  return cookie;
-}
-
-export async function authenticated() {
-  const token = await getCookies("token");
-  return !!token;
-}
+// Déconnexion (déjà présent)
+export const removeCookies = async () => {
+  try {
+    await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, {}, {
+      withCredentials: true,
+    });
+    return true;
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+};
