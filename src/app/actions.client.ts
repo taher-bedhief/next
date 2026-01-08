@@ -2,7 +2,7 @@
 
 import axios from "axios";
 import Cookies from "js-cookie";
-import { jwtDecode } from "jwt-decode";
+import jwtDecode from "jwt-decode"; // ✅ import par défaut
 
 type CognitoIdToken = {
   email?: string;
@@ -65,7 +65,8 @@ export const exchangeCodeForToken = async (code: string) => {
  */
 export const getEmailFromIdToken = (idToken: string): string | null => {
   try {
-    const decoded = jwtDecode<CognitoIdToken>(idToken);
+    // ✅ cast explicite pour éviter l’erreur TS
+    const decoded = jwtDecode(idToken) as CognitoIdToken;
     return decoded.email || null;
   } catch (err) {
     console.error("JWT decode error:", err);
@@ -75,7 +76,6 @@ export const getEmailFromIdToken = (idToken: string): string | null => {
 
 /**
  * Récupère les informations de l'utilisateur connecté côté client
- * (via ton API /auth/me si tu veux compléter les infos)
  */
 export const getUserClient = async (): Promise<any | null> => {
   try {
