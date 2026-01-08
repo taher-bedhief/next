@@ -6,12 +6,13 @@ pipeline {
     environment {
         DOCKER_IMAGE_NAME           = "taher2bedhief/echry-app"
         DOCKER_MIGRATION_IMAGE_NAME = "taher2bedhief/echry-migration"
-        DOCKER_IMAGE_TAG            = "${env.BUILD_NUMBER}"
-        GIT_BRANCH                  = "main"
-        GITHUB_CREDENTIALS          = credentials('crd_github')
-        DOCKERHUB_CREDENTIALS       = 'crd_dockerhub'
-        MONGO_URI                   = credentials('atlas_mongodb_uri')
-        WORKSPACE_PATH              = "${env.WORKSPACE}"
+        DOCKER_IMAGE_TAG            = "${BUILD_NUMBER}"
+
+        GIT_BRANCH            = "main"
+        DOCKERHUB_CREDENTIALS = 'crd_dockerhub'
+
+        // MongoDB Atlas URI (secret)
+        MONGO_URI = credentials('atlas_mongodb_uri')
     }
 
     stages {
@@ -47,9 +48,7 @@ pipeline {
                 }
             }
             steps {
-                dir("${env.WORKSPACE}") {
-                    sh 'npm ci --legacy-peer-deps'
-                }
+                sh 'npm ci --legacy-peer-deps'
             }
         }
 
@@ -63,8 +62,7 @@ pipeline {
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID',
-                                context: '.',
-                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"]
+                                context: '.'
                             )
                         }
                     }
@@ -77,8 +75,7 @@ pipeline {
                                 imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'scripts/ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID.migration',
-                                context: '.',
-                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"]
+                                context: '.'
                             )
                         }
                     }
@@ -88,17 +85,24 @@ pipeline {
 
         stage('Run Unit Tests') {
             steps {
-                script { run_tests() }
+                script {
+                    run_tests()
+                }
             }
         }
 
         stage('Security Scan with Trivy') {
             steps {
                 script {
-                    // Scanner le workspace
-                    docker.image('aquasec/trivy:latest').inside {
-                        sh 'trivy fs --exit-code 1 --severity HIGH,CRITICAL .'
-                    }
+                    sh """
+                      docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v \$PWD:/workspace \
+                        aquasec/trivy:latest fs \
+                        --exit-code 1 \
+                        --severity HIGH,CRITICAL \
+                        /workspace
+                    """
                 }
             }
         }
@@ -145,7 +149,6 @@ pipeline {
                 }
             }
         }
-
     }
 
     post {
