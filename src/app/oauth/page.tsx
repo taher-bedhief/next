@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { exchangeCodeForToken, createClientCookie } from "@/app/actions.client";
 import { setAuthenticated, setCurrentUser } from "@/lib/features/auth/authSlice";
-import { jwtDecode } from "jwt-decode";
+import jwtDecode from "jwt-decode"; // ✅ import par défaut
 
 // Type des claims Cognito
 type CognitoClaims = {
@@ -34,7 +34,7 @@ export default function OAuthPage() {
         createClientCookie("token", tokens.id_token);
 
         // ✅ Décodage du id_token
-        const claims = jwtDecode<CognitoClaims>(tokens.id_token);
+        const claims = jwtDecode(tokens.id_token) as CognitoClaims;
         console.log("✅ Claims décodés:", claims);
 
         // ✅ Mets à jour Redux avec toutes les infos
