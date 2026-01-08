@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { exchangeCodeForToken, createClientCookie } from "@/app/actions.client";
 import { setAuthenticated, setCurrentUser } from "@/lib/features/auth/authSlice";
-import jwtDecode from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
 
 // Type des claims Cognito
 type CognitoClaims = {
