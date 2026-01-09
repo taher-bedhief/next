@@ -40,6 +40,11 @@ spec:
                 secretKeyRef:
                   name: echry-secrets
                   key: JWT_SECRET
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: mongodb-secret   # ✅ ton secret Atlas
+                  key: MONGO_URI
           resources:
             requests:
               memory: "256Mi"

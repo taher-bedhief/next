@@ -18,23 +18,27 @@ pipeline {
 
         stage('Test Shared Library') {
             steps {
-                script { shared() }
+                script { 
+                    echo "🔹 Running shared library test..."
+                    shared() 
+                }
             }
         }
 
         stage('Cleanup Workspace') {
             steps {
-                script { clean_ws() }
+                script { 
+                    echo "🔹 Cleaning workspace..."
+                    clean_ws() 
+                }
             }
         }
 
         stage('Clone Repository') {
             steps {
                 script {
-                    clone(
-                        'https://github.com/taher-bedhief/ech-ry-site.git',
-                        env.GIT_BRANCH
-                    )
+                    echo "🔹 Cloning repo ${env.GIT_BRANCH}..."
+                    clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH)
                 }
             }
         }
@@ -47,8 +51,12 @@ pipeline {
                 }
             }
             steps {
-                sh 'npm ci --legacy-peer-deps'
-                sh 'npx next telemetry disable'
+                echo "🔹 Installing dependencies..."
+                sh '''
+                    set -x
+                    npm ci --legacy-peer-deps --verbose
+                    npx next telemetry disable
+                '''
             }
         }
 
@@ -57,6 +65,7 @@ pipeline {
                 stage('Build Main App Image') {
                     steps {
                         script {
+                            echo "🔹 Building main app Docker image..."
                             docker_build(
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
@@ -71,6 +80,7 @@ pipeline {
                 stage('Build Migration Image') {
                     steps {
                         script {
+                            echo "🔹 Building migration Docker image..."
                             docker_build(
                                 imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
@@ -93,7 +103,14 @@ pipeline {
             }
             steps {
                 script {
-                    run_tests()
+                    echo "🔹 Running unit tests..."
+                    try {
+                        run_tests()
+                    } catch (err) {
+                        echo "❌ Unit tests failed: ${err}"
+                        currentBuild.result = 'FAILURE'
+                        error("Stopping pipeline due to test failure")
+                    }
                 }
             }
         }
@@ -101,21 +118,21 @@ pipeline {
         stage('Security Scan with Trivy') {
             steps {
                 script {
-                    // Cache persistant Trivy (DB téléchargée une seule fois)
-                    sh 'mkdir -p /var/lib/jenkins/trivy-cache'
-
-                    sh """
-                      docker run --rm \
-                        -v /var/run/docker.sock:/var/run/docker.sock \
-                        -v \$PWD:/workspace \
-                        -v /var/lib/jenkins/trivy-cache:/root/.cache/ \
-                        aquasec/trivy:latest fs \
-                        --cache-dir /root/.cache/ \
-                        --scanners vuln \
-                        --severity HIGH,CRITICAL \
-                        --no-progress \
-                        /workspace || true
-                    """
+                    echo "🔹 Running security scan..."
+                    sh '''
+                        set -x
+                        mkdir -p /var/lib/jenkins/trivy-cache
+                        docker run --rm \
+                            -v /var/run/docker.sock:/var/run/docker.sock \
+                            -v $PWD:/workspace \
+                            -v /var/lib/jenkins/trivy-cache:/root/.cache/ \
+                            aquasec/trivy:latest fs \
+                            --cache-dir /root/.cache/ \
+                            --scanners vuln \
+                            --severity HIGH,CRITICAL \
+                            --no-progress \
+                            /workspace || true
+                    '''
                 }
             }
         }
@@ -125,6 +142,7 @@ pipeline {
                 stage('Push Main App Image') {
                     steps {
                         script {
+                            echo "🔹 Pushing main app image..."
                             docker_push(
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
@@ -137,6 +155,7 @@ pipeline {
                 stage('Push Migration Image') {
                     steps {
                         script {
+                            echo "🔹 Pushing migration image..."
                             docker_push(
                                 imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
@@ -151,6 +170,7 @@ pipeline {
         stage('Update Kubernetes Manifests') {
             steps {
                 script {
+                    echo "🔹 Updating Kubernetes manifests..."
                     update_k8s_manifests(
                         imageTag: env.DOCKER_IMAGE_TAG,
                         manifestsPath: 'kubernetes',
@@ -172,7 +192,7 @@ pipeline {
             echo '✅ Pipeline succeeded!'
         }
         failure {
-            echo '❌ Pipeline failed.'
+            echo '❌ Pipeline failed!'
         }
     }
 }
