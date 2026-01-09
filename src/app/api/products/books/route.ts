@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Product from '@/lib/models/product';
 
+// ✅ Force Next.js à traiter cette route comme dynamique
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     await dbConnect();

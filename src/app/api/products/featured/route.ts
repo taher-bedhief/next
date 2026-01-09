@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Product from '@/lib/models/product';
 
+// ✅ Force Next.js à traiter cette route comme dynamique
+export const dynamic = "force-dynamic";
+
 // Map frontend categories to database categories
 const categoryMap: { [key: string]: string } = {
   electronics: 'gadgets',
@@ -47,7 +50,7 @@ export async function GET(request: NextRequest) {
           score: {
             $multiply: [
               { $ifNull: ['$rating', 0] },  // Rating score
-              { $add: [{ $ifNull: ['$sales', 0] }, 1] }  // Sales score (add 1 to avoid multiplication by 0)
+              { $add: [{ $ifNull: ['$sales', 0] }, 1] }  // Sales score
             ]
           }
         }
