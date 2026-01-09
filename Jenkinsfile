@@ -11,7 +11,6 @@ pipeline {
         GIT_BRANCH            = "main"
         DOCKERHUB_CREDENTIALS = 'crd_dockerhub'
 
-        // MongoDB Atlas URI (secret)
         MONGO_URI = credentials('atlas_mongodb_uri')
     }
 
@@ -44,7 +43,7 @@ pipeline {
             agent {
                 docker {
                     image 'node:20-bullseye'
-                    args '-u root:root -e MONGO_URI=${MONGO_URI}' // ✅ injecte l’URI Atlas
+                    args "-u root:root -e MONGO_URI=${env.MONGO_URI}" 
                 }
             }
             steps {
@@ -62,7 +61,8 @@ pipeline {
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID',
-                                context: '.'
+                                context: '.',
+                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"] 
                             )
                         }
                     }
@@ -75,7 +75,8 @@ pipeline {
                                 imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'scripts/ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID.migration',
-                                context: '.'
+                                context: '.',
+                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"]
                             )
                         }
                     }
@@ -94,7 +95,6 @@ pipeline {
         stage('Security Scan with Trivy') {
             steps {
                 script {
-                    // ✅ ne bloque pas le pipeline si Trivy n’est pas dispo
                     sh """
                       docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
