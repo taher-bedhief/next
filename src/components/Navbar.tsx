@@ -76,9 +76,13 @@ const Navbar = () => {
       setIsConfirm(false);
       dispatch(setAuthenticated(false));
       dispatch(setCurrentUser(null));
-      router.push("/login");
+
+      // Redirection selon environnement
+      const logoutUrl = process.env.NEXT_PUBLIC_COGNITO_LOGOUT_URI || "https://www.ech-ry.com";
+      const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || "59mtaokatu9i8d3smkuec4m8ij";
+      window.location.href = `${logoutUrl}?client_id=${clientId}&logout_uri=${logoutUrl}`;
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   };
 
@@ -152,14 +156,18 @@ const Navbar = () => {
               <ToggleTheme />
             </div>
 
-            {/* Login / Join */}
-            {!isAuthenticated && (
+            {/* Login / Logout */}
+            {!isAuthenticated ? (
               <div className="flex gap-2">
                 <LoginButton />
                 <Link href="/login">
-                  <Button>Join</Button>
+                  <Button variant="default">Join</Button>
                 </Link>
               </div>
+            ) : (
+              <Button variant="outline" onClick={() => setIsConfirm(true)}>
+                Logout
+              </Button>
             )}
           </div>
         </nav>
@@ -173,7 +181,7 @@ const Navbar = () => {
         <div className="p-5 rounded-lg flex flex-col justify-center items-center text-center gap-3">
           <h2 className="text-lg">Are you sure to logout?</h2>
           <div className="flex gap-4">
-            <Button type="button" onClick={() => setIsConfirm(false)}>
+            <Button type="button" variant="default" onClick={() => setIsConfirm(false)}>
               No
             </Button>
             <Button
