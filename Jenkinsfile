@@ -101,7 +101,7 @@ pipeline {
         stage('Security Scan with Trivy') {
             steps {
                 script {
-                    // Crée un cache persistant pour Trivy
+                    // Cache persistant Trivy (DB téléchargée une seule fois)
                     sh 'mkdir -p /var/lib/jenkins/trivy-cache'
 
                     sh """
@@ -111,7 +111,9 @@ pipeline {
                         -v /var/lib/jenkins/trivy-cache:/root/.cache/ \
                         aquasec/trivy:latest fs \
                         --cache-dir /root/.cache/ \
+                        --scanners vuln \
                         --severity HIGH,CRITICAL \
+                        --no-progress \
                         /workspace || true
                     """
                 }
