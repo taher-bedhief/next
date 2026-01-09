@@ -43,17 +43,17 @@ pipeline {
             agent {
                 docker {
                     image 'node:20-bullseye'
-                    args "-u root:root -e MONGO_URI=${env.MONGO_URI}" 
+                    args "-u root:root -e MONGO_URI=${env.MONGO_URI} -v ${env.WORKSPACE}:${env.WORKSPACE} -w ${env.WORKSPACE}"
                 }
             }
             steps {
                 sh 'npm ci --legacy-peer-deps'
+                sh 'npx next telemetry disable'
             }
         }
 
         stage('Build Docker Images') {
             parallel {
-
                 stage('Build Main App Image') {
                     steps {
                         script {
@@ -62,7 +62,7 @@ pipeline {
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID',
                                 context: '.',
-                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"] 
+                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"]
                             )
                         }
                     }
@@ -85,6 +85,12 @@ pipeline {
         }
 
         stage('Run Unit Tests') {
+            agent {
+                docker {
+                    image 'node:20-bullseye'
+                    args "-u root:root -v ${env.WORKSPACE}:${env.WORKSPACE} -w ${env.WORKSPACE}"
+                }
+            }
             steps {
                 script {
                     run_tests()
@@ -95,11 +101,16 @@ pipeline {
         stage('Security Scan with Trivy') {
             steps {
                 script {
+                    // Crée un cache persistant pour Trivy
+                    sh 'mkdir -p /var/lib/jenkins/trivy-cache'
+
                     sh """
                       docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
                         -v \$PWD:/workspace \
+                        -v /var/lib/jenkins/trivy-cache:/root/.cache/ \
                         aquasec/trivy:latest fs \
+                        --cache-dir /root/.cache/ \
                         --severity HIGH,CRITICAL \
                         /workspace || true
                     """
@@ -109,7 +120,6 @@ pipeline {
 
         stage('Push Docker Images') {
             parallel {
-
                 stage('Push Main App Image') {
                     steps {
                         script {
@@ -154,6 +164,7 @@ pipeline {
     post {
         always {
             echo '📌 Pipeline finished.'
+            cleanWs()
         }
         success {
             echo '✅ Pipeline succeeded!'
