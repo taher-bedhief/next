@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: echry
-          image: taher2bedhief/echry-app:17
+          image: taher2bedhief/echry-app:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 3000
@@ -23,7 +23,7 @@ spec:
             - configMapRef:
                 name: echry-config
             - secretRef:
-                name: echry-secrets
+                name: secret
           env:
             - name: NEXTAUTH_URL
               valueFrom:
@@ -33,17 +33,17 @@ spec:
             - name: NEXTAUTH_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: echry-secrets
+                  name: secret
                   key: NEXTAUTH_SECRET
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: echry-secrets
+                  name: secret
                   key: JWT_SECRET
             - name: MONGODB_URI
               valueFrom:
                 secretKeyRef:
-                  name: mongodb-secret   # ✅ ton secret Atlas
+                  name: secret
                   key: MONGO_URI
           resources:
             requests:

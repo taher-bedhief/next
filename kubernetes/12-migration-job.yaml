@@ -8,9 +8,12 @@ spec:
     spec:
       containers:
       - name: migration
-        image: taher2bedhief/echry-migration:17
+        image: taher2bedhief/echry-migration:latest
         imagePullPolicy: Always
         env:
         - name: MONGODB_URI
-          value: "mongodb://mongodb-service:27017/echry"
+          valueFrom:
+            secretKeyRef:
+              name: secret
+              key: MONGO_URI
       restartPolicy: OnFailure
