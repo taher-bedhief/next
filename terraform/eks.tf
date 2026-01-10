@@ -24,15 +24,12 @@ resource "aws_security_group" "node_group_remote_access" {
   tags = local.tags
 }
 
-########################################################
-# Module EKS
-########################################################
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "~> 20.0"
 
   cluster_name                    = local.name
-  cluster_version                 = "1.32"
+  cluster_version                 = "1.34"
   cluster_endpoint_public_access  = true
   cluster_endpoint_private_access = true
 
