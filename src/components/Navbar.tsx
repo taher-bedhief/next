@@ -32,14 +32,27 @@ const Navbar = () => {
   const auth = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // 👉 Debug: voir l'état auth dans la console
+  // 👉 Debug complet
   console.log("Auth state:", auth);
+  console.log("isAuthenticated:", auth.isAuthenticated);
+  console.log("isLoading:", auth.isLoading);
+  console.log("user:", auth.user);
+  console.log("error:", auth.error);
+
+  // 👉 Vérifier les variables d'environnement
+  console.log("NEXT_PUBLIC_COGNITO_DOMAIN:", process.env.NEXT_PUBLIC_COGNITO_DOMAIN);
+  console.log("NEXT_PUBLIC_COGNITO_CLIENT_ID:", process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID);
+  console.log("NEXT_PUBLIC_COGNITO_REDIRECT_URI:", process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI);
+  console.log("NEXT_PUBLIC_COGNITO_LOGOUT_URI:", process.env.NEXT_PUBLIC_COGNITO_LOGOUT_URI);
 
   // Logout avec reset du contexte
   const handleLogout = () => {
     const domain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN || "https://auth.ech-ry.com";
     const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID!;
     const logoutUri = process.env.NEXT_PUBLIC_COGNITO_LOGOUT_URI!;
+
+    // 👉 Debug logout
+    console.log("Logout URL:", `${domain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`);
 
     // 👉 vider le contexte côté client
     auth.removeUser();
@@ -115,7 +128,10 @@ const Navbar = () => {
             ) : !auth.isAuthenticated ? (
               <div className="flex gap-2">
                 <Button
-                  onClick={() => auth.signinRedirect()}
+                  onClick={() => {
+                    console.log("Signin redirect triggered");
+                    auth.signinRedirect();
+                  }}
                   className="px-4 py-2 bg-blue-600 text-white rounded"
                 >
                   Login
