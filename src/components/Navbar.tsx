@@ -32,6 +32,9 @@ const Navbar = () => {
   const auth = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
+  // 👉 Debug: voir l'état auth dans la console
+  console.log("Auth state:", auth);
+
   // Logout avec reset du contexte
   const handleLogout = () => {
     const domain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN || "https://auth.ech-ry.com";
@@ -64,7 +67,7 @@ const Navbar = () => {
             <div className="links hidden lg:block">
               <ul className="flex gap-6 items-center">
                 {links.map((link) => (
-                  <li className="group relative" key={link.url}>
+                  <li className="group relative" key={link.title}>
                     <Link
                       href={link.url || "#"}
                       className="flex gap-1 items-center group-hover:text-primary transition-colors duration-300"
@@ -112,27 +115,25 @@ const Navbar = () => {
             ) : !auth.isAuthenticated ? (
               <div className="flex gap-2">
                 <Button
-                  variant="default"
                   onClick={() => auth.signinRedirect()}
                   className="px-4 py-2 bg-blue-600 text-white rounded"
                 >
                   Login
                 </Button>
                 <Link href="/register">
-                  <Button variant="default">Join</Button>
+                  <Button>Join</Button>
                 </Link>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1">
                 <Button
-                  variant="outline"
                   onClick={handleLogout}
                   className="px-4 py-2 bg-red-600 text-white rounded"
                 >
                   Logout
                 </Button>
                 <span className="text-sm text-primary">
-                  {auth.user?.profile.name || auth.user?.profile.email}
+                  {auth.user?.profile?.name ?? auth.user?.profile?.email}
                 </span>
               </div>
             )}
