@@ -1,26 +1,16 @@
 "use client";
 
-import { useAppSelector } from "@/lib/hooks";
-import { useDispatch } from "react-redux";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAuth } from "react-oidc-context";
+import { useState } from "react";
 import Link from "next/link";
 import { HiMenuAlt2 } from "react-icons/hi";
 import { IoChevronDownOutline } from "react-icons/io5";
 
 import Logo from "@/assets/Logo";
-import { setAuthenticated, setCurrentUser } from "@/lib/features/auth/authSlice";
-
-// ⚠️ Importer les actions côté client
-import { getUserClient, removeClientCookie } from "@/app/actions.client";
-
 import MobileMenu from "./MobileMenu";
-import Modal from "./Modal";
-import { ProfileMenu } from "./ProfileMenu";
 import SearchBar from "./SearchBar";
 import { ToggleTheme } from "./ToggleTheme";
 import { Button } from "./ui/button";
-import LoginButton from "./LoginButton";
 
 const links = [
   { title: "Shops", url: "/shops" },
@@ -39,51 +29,21 @@ const links = [
 ];
 
 const Navbar = () => {
-  const router = useRouter();
-  const dispatch = useDispatch();
-  const { isAuthenticated, currentUser } = useAppSelector((state) => state.authSlice);
-
-  const [isConfirm, setIsConfirm] = useState(false);
+  const auth = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // Vérifier l'authentification et récupérer l'utilisateur
-  useEffect(() => {
-    const checkUser = async () => {
-      try {
-        const user = await getUserClient();
-        if (user) {
-          dispatch(setAuthenticated(true));
-          dispatch(setCurrentUser({
-            id: user.sub ?? "",
-            name: user.name ?? "",
-            email: user.email ?? "",
-            picture: user.picture,
-          }));
-        } else {
-          dispatch(setAuthenticated(false));
-          dispatch(setCurrentUser(null));
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    checkUser();
-  }, [dispatch]);
+  // Logout avec reset du contexte
+  const handleLogout = () => {
+    const domain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN || "https://auth.ech-ry.com";
+    const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID!;
+    const logoutUri = process.env.NEXT_PUBLIC_COGNITO_LOGOUT_URI!;
 
-  const handleLogout = async () => {
-    try {
-      await removeClientCookie("token");
-      setIsConfirm(false);
-      dispatch(setAuthenticated(false));
-      dispatch(setCurrentUser(null));
+    // 👉 vider le contexte côté client
+    auth.removeUser();
 
-      // Redirection selon environnement
-      const logoutUrl = process.env.NEXT_PUBLIC_COGNITO_LOGOUT_URI || "https://www.ech-ry.com";
-      const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID || "59mtaokatu9i8d3smkuec4m8ij";
-      window.location.href = `${logoutUrl}?client_id=${clientId}&logout_uri=${logoutUrl}`;
-    } catch (err) {
-      console.error(err);
-    }
+    // 👉 redirection vers Cognito Hosted UI logout
+    const url = `${domain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
+    window.location.href = url;
   };
 
   return (
@@ -141,33 +101,40 @@ const Navbar = () => {
               <HiMenuAlt2 />
             </button>
 
-            {/* Profile menu + Nom */}
-            {isAuthenticated && currentUser && (
-              <div className="profile flex items-center gap-2">
-                <span className="font-medium text-sm text-primary">
-                  {currentUser.name || currentUser.email}
-                </span>
-                <ProfileMenu setIsOpen={setIsConfirm} />
-              </div>
-            )}
-
             {/* Theme toggle */}
             <div className="hidden lg:block">
               <ToggleTheme />
             </div>
 
             {/* Login / Logout */}
-            {!isAuthenticated ? (
+            {auth.isLoading ? (
+              <p>Loading...</p>
+            ) : !auth.isAuthenticated ? (
               <div className="flex gap-2">
-                <LoginButton />
-                <Link href="/login">
+                <Button
+                  variant="default"
+                  onClick={() => auth.signinRedirect()}
+                  className="px-4 py-2 bg-blue-600 text-white rounded"
+                >
+                  Login
+                </Button>
+                <Link href="/register">
                   <Button variant="default">Join</Button>
                 </Link>
               </div>
             ) : (
-              <Button variant="outline" onClick={() => setIsConfirm(true)}>
-                Logout
-              </Button>
+              <div className="flex flex-col items-center gap-1">
+                <Button
+                  variant="outline"
+                  onClick={handleLogout}
+                  className="px-4 py-2 bg-red-600 text-white rounded"
+                >
+                  Logout
+                </Button>
+                <span className="text-sm text-primary">
+                  {auth.user?.profile.name || auth.user?.profile.email}
+                </span>
+              </div>
             )}
           </div>
         </nav>
@@ -175,26 +142,6 @@ const Navbar = () => {
 
       {/* Mobile menu */}
       <MobileMenu isOpen={isMobileOpen} setIsOpen={setIsMobileOpen} />
-
-      {/* Logout confirmation modal */}
-      <Modal isOpen={isConfirm} setIsOpen={setIsConfirm} className="w-fit h-fit">
-        <div className="p-5 rounded-lg flex flex-col justify-center items-center text-center gap-3">
-          <h2 className="text-lg">Are you sure to logout?</h2>
-          <div className="flex gap-4">
-            <Button type="button" variant="default" onClick={() => setIsConfirm(false)}>
-              No
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="border-primary hover:bg-primary hover:text-white"
-              onClick={handleLogout}
-            >
-              Ok
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </>
   );
 };
