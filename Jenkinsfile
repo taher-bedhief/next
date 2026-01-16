@@ -10,7 +10,9 @@ pipeline {
 
         GIT_BRANCH            = "main"
         DOCKERHUB_CREDENTIALS = 'crd_dockerhub'
+        GIT_CREDENTIALS       = 'crd_github'
 
+        # MongoDB URI stocké dans Jenkins Credentials
         MONGO_URI = credentials('atlas_mongodb_uri')
     }
 
@@ -18,18 +20,18 @@ pipeline {
 
         stage('Test Shared Library') {
             steps {
-                script { 
+                script {
                     echo "🔹 Running shared library test..."
-                    shared() 
+                    shared()
                 }
             }
         }
 
         stage('Cleanup Workspace') {
             steps {
-                script { 
+                script {
                     echo "🔹 Cleaning workspace..."
-                    clean_ws() 
+                    clean_ws()
                 }
             }
         }
@@ -38,7 +40,9 @@ pipeline {
             steps {
                 script {
                     echo "🔹 Cloning repo ${env.GIT_BRANCH}..."
-                    clone('https://github.com/taher-bedhief/ech-ry-site.git', env.GIT_BRANCH)
+                    git branch: env.GIT_BRANCH,
+                        credentialsId: env.GIT_CREDENTIALS,
+                        url: 'https://github.com/taher-bedhief/ech-ry-site.git'
                 }
             }
         }
@@ -70,8 +74,7 @@ pipeline {
                                 imageName: env.DOCKER_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID',
-                                context: '.',
-                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"]
+                                context: '.'
                             )
                         }
                     }
@@ -85,8 +88,7 @@ pipeline {
                                 imageName: env.DOCKER_MIGRATION_IMAGE_NAME,
                                 imageTag: env.DOCKER_IMAGE_TAG,
                                 dockerfile: 'scripts/ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID.migration',
-                                context: '.',
-                                buildArgs: ["MONGO_URI=${env.MONGO_URI}"]
+                                context: '.'
                             )
                         }
                     }
@@ -171,13 +173,14 @@ pipeline {
             steps {
                 script {
                     echo "🔹 Updating Kubernetes manifests..."
-                    update_k8s_manifests(
-                        imageTag: env.DOCKER_IMAGE_TAG,
-                        manifestsPath: 'kubernetes',
-                        gitCredentials: 'crd_github',
-                        gitUserName: 'Jenkins CI',
-                        gitUserEmail: 'tbedhief20@gmail.com'
-                    )
+                    sh """
+                        sed -i 's|image: taher2bedhief/echry-app:.*|image: taher2bedhief/echry-app:${env.DOCKER_IMAGE_TAG}|' kubernetes/08-echry-deployment.yaml
+                        git config user.name 'Jenkins CI'
+                        git config user.email 'tbedhief20@gmail.com'
+                        git add kubernetes/08-echry-deployment.yaml
+                        git commit -m "Update echry app image to ${env.DOCKER_IMAGE_TAG}"
+                        git push origin ${env.GIT_BRANCH}
+                    """
                 }
             }
         }
