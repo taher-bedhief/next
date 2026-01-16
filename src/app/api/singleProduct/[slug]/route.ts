@@ -11,12 +11,10 @@ export async function GET(
     
     const { slug } = params;
     
-    // First try to find by originalId (which is used as slug)
     let product = await Product.findOne({ originalId: slug });
-    
-    // If not found by originalId, try by _id
+      
     if (!product) {
-      // Only try to find by _id if the slug looks like a MongoDB ObjectId
+   
       if (/^[0-9a-fA-F]{24}$/.test(slug)) {
         product = await Product.findById(slug);
       }

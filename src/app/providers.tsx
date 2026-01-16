@@ -10,6 +10,9 @@ import MobileBottomMenu from "@/components/MobileBottomMenu";
 import { Toaster } from "@/components/ui/toaster";
 import ScrollToTopBtn from "@/components/ScrollToTopBtn";
 
+// ✅ AJOUT
+import { SessionProvider } from "@/context/SessionContext";
+
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <StoreProvider>
@@ -19,19 +22,24 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         enableSystem
         disableTransitionOnChange
       >
-        <CognitoProvider>
-          <div className="flex min-h-screen flex-col">
-            <header>
-              <Navbar />
-            </header>
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <AddedCart />
-            <MobileBottomMenu />
-            <ScrollToTopBtn />
-            <Toaster />
-          </div>
-        </CognitoProvider>
+        {/* ✅ PROVIDER GLOBAL DE SESSION */}
+        <SessionProvider>
+          <CognitoProvider>
+            <div className="flex min-h-screen flex-col">
+              <header>
+                <Navbar />
+              </header>
+
+              <main className="flex-1">{children}</main>
+
+              <Footer />
+              <AddedCart />
+              <MobileBottomMenu />
+              <ScrollToTopBtn />
+              <Toaster />
+            </div>
+          </CognitoProvider>
+        </SessionProvider>
       </ThemeProvider>
     </StoreProvider>
   );

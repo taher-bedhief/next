@@ -1,52 +1,34 @@
 "use client";
 
-import WishlistCard from "@/components/cards/WishlistCard";
 import { useAppSelector } from "@/lib/hooks";
-import { AnimatePresence, Variants, motion } from "framer-motion";
+import { CartItem } from "@/lib/features/cart/cartSlice";
+import Image from "next/image"; // ✅ import
 
-const item: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      stiffness: 90,
-    },
-  },
-  exit: {
-    opacity: 0,
-    x: "100%",
-  },
-};
+const WishlistsPage = () => {
+  const wishlistItems = useAppSelector((state) => state.cart.wishlistItems);
 
-const Wishlists = () => {
-  const { wishlists } = useAppSelector((state) => state.cartSlice);
+  if (wishlistItems.length === 0) {
+    return <p>No wishlist items</p>;
+  }
 
   return (
-    <AnimatePresence>
-      <div className="">
-        {wishlists.length === 0 && (
-          <motion.div
-            variants={item}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="h-screen w-full flex justify-center items-center text-center text-2xl font-medium"
-          >
-            <p>No wishlist found!</p>
-          </motion.div>
-        )}
-
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
-          {wishlists.map((w) => (
-            <motion.div key={w._id} layout>
-              <WishlistCard {...w} />
-            </motion.div>
-          ))}
+    <div>
+      {wishlistItems.map((product: CartItem) => (
+        <div key={product._id}>
+          <h3>{product.title}</h3>
+          {/* ✅ utiliser Image */}
+          <Image
+            src={product.image || "/placeholder.jpg"}
+            alt={product.title}
+            width={200}
+            height={200}
+            className="rounded-md"
+          />
+          <p>{product.price} $</p>
         </div>
-      </div>
-    </AnimatePresence>
+      ))}
+    </div>
   );
 };
 
-export default Wishlists;
+export default WishlistsPage;

@@ -21,8 +21,6 @@ import colors from "@/data/colors.json";
 import { useEffect, useState } from "react";
 import Skeleton from "./loader/Skeleton";
 
-// const defaultSizes = ["XS", "SM", "MD", "LG", "XL", "XXL"];
-
 type SelectVariantsProps = {
   productId: string;
   colors?: string[];
@@ -36,43 +34,35 @@ export default function SelectVariants({
 }: SelectVariantsProps) {
   const dispatch = useDispatch();
   const [isClient, setIsClient] = useState(false);
+
+  // ✅ Correction : on utilise state.cart
   const { cartItems, selectedColor, selectedSize } = useAppSelector(
-    (state) => state.cartSlice
+    (state) => state.cart
   );
 
-  // find the added item in carts
   const cartItem = cartItems.find((item) => item._id === productId);
 
-  // filtering which colors are available
   const availableColors = colors.filter((col) =>
     givenColors?.includes(col.title.toLowerCase())
   );
 
-  // handle color change
   const onColorChange = (value: string) => {
     dispatch(handleColorChange(value));
     if (cartItem) {
       dispatch(addToCart(cartItem));
     }
-    return;
   };
 
-  // handle size change
   const onSizeChange = (value: string) => {
     dispatch(handleSizeChange(value));
     if (cartItem) {
       dispatch(addToCart(cartItem));
     }
-    return;
   };
 
   useEffect(() => {
     setIsClient(true);
-
-    return () => {};
   }, []);
-
-  // color select component
 
   if (isClient) {
     if (givenColors) {
@@ -109,8 +99,6 @@ export default function SelectVariants({
           </SelectContent>
         </Select>
       );
-
-      // size select component
     } else if (sizes) {
       return (
         <Select
@@ -125,35 +113,17 @@ export default function SelectVariants({
               <SelectLabel>Select a Size</SelectLabel>
               {sizes.map((size) => {
                 let sizeLabel = "";
-
                 switch (size.toLowerCase()) {
-                  case "xs":
-                    sizeLabel = "extra-small";
-                    break;
-                  case "sm":
-                    sizeLabel = "small";
-                    break;
-                  case "md":
-                    sizeLabel = "medium";
-                    break;
-                  case "lg":
-                    sizeLabel = "large";
-                    break;
-                  case "xl":
-                    sizeLabel = "extra-large";
-                    break;
-                  case "xxl":
-                    sizeLabel = "2extra-large";
-                    break;
-                  default:
-                    sizeLabel = sizeLabel;
+                  case "xs": sizeLabel = "extra-small"; break;
+                  case "sm": sizeLabel = "small"; break;
+                  case "md": sizeLabel = "medium"; break;
+                  case "lg": sizeLabel = "large"; break;
+                  case "xl": sizeLabel = "extra-large"; break;
+                  case "xxl": sizeLabel = "2extra-large"; break;
+                  default: sizeLabel = size;
                 }
                 return (
-                  <SelectItem
-                    value={size}
-                    key={size}
-                    className="cursor-pointer"
-                  >
+                  <SelectItem value={size} key={size} className="cursor-pointer">
                     <div className="flex gap-2 items-center">
                       <p className="uppercase">{size}</p>
                       <p className="text-sm">({sizeLabel})</p>
@@ -166,5 +136,7 @@ export default function SelectVariants({
         </Select>
       );
     }
-  } else return <Skeleton className="h-10 w-[140px] rounded-lg bg-secondary" />;
+  } else {
+    return <Skeleton className="h-10 w-[140px] rounded-lg bg-secondary" />;
+  }
 }

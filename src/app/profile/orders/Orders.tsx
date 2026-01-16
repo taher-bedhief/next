@@ -1,29 +1,15 @@
 "use client";
 
-import OrderDetails from "@/components/profile/OrderDetails";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Variants, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { motion, Variants } from "framer-motion";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import OrderDetails from "@/components/profile/OrderDetails";
 import { Order } from "@/types/order";
 
-const item: Variants = {
+const itemAnimation: Variants = {
   hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      stiffness: 90,
-    },
-  },
-  exit: {
-    opacity: 0,
-    x: "100%",
-  },
+  visible: { opacity: 1, y: 0, transition: { stiffness: 90 } },
+  exit: { opacity: 0, x: "100%" },
 };
 
 const Orders = () => {
@@ -35,101 +21,110 @@ const Orders = () => {
   const [hasMore, setHasMore] = useState(true);
   const ordersPerPage = 5;
 
-  const fetchOrders = async (pageNum: number = 1) => {
-    try {
-      setLoading(true);
-      const response = await fetch(`/api/orders?page=${pageNum}&limit=${ordersPerPage}`);
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to fetch orders");
-      }
-      
-      if (pageNum === 1) {
-        setOrders(data.orders);
-        if (data.orders.length > 0) {
-          setSelectedOrder(data.orders[0]);
-        }
-      } else {
-        setOrders(prev => [...prev, ...data.orders]);
-      }
-      setHasMore(data.orders.length === ordersPerPage);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const getToken = () => {
+    if (typeof document === "undefined") return null;
+    return document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("id_token="))
+      ?.split("=")[1];
   };
 
   const handleRefresh = () => {
     setPage(1);
     setHasMore(true);
-    fetchOrders(1);
   };
 
+  // ✅ correction du useEffect : fonction interne
   useEffect(() => {
-    fetchOrders(page);
-  }, [page]);
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const token = getToken();
+        if (!token) throw new Error("User not authenticated");
+
+        const response = await fetch(
+          `/api/orders?page=${page}&limit=${ordersPerPage}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.error || "Failed to fetch orders");
+
+        if (page === 1) {
+          setOrders(data.orders);
+          if (data.orders.length > 0) setSelectedOrder(data.orders[0]);
+        } else {
+          setOrders((prev) => [...prev, ...data.orders]);
+        }
+
+        setHasMore(data.orders.length === ordersPerPage);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [page]); // ✅ plus de warning
 
   if (loading) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">Loading orders...</div>
-      </div>
-    );
+    return <div className="container mx-auto px-4 py-8 text-center">Loading orders...</div>;
   }
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-red-500 text-center">{error}</div>
-        <button 
-          onClick={handleRefresh}
-          className="mt-4 px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
-        >
-          Try Again
-        </button>
+      <div className="container mx-auto px-4 py-8 text-center text-red-500">
+        {error}
+        <div className="mt-4">
+          <button
+            onClick={handleRefresh}
+            className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
+          >
+            Try Again
+          </button>
+        </div>
       </div>
     );
   }
 
-  if (orders.length === 0 && !loading) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">No orders found</div>
-      </div>
-    );
+  if (orders.length === 0) {
+    return <div className="container mx-auto px-4 py-8 text-center">No orders found</div>;
   }
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">My Orders</h1>
-        <button 
+        <button
           onClick={handleRefresh}
           className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
         >
           Refresh
         </button>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
           {orders.map((order) => (
             <motion.div
               key={order._id}
-              variants={item}
+              variants={itemAnimation}
               initial="hidden"
               animate="visible"
               exit="exit"
               onClick={() => setSelectedOrder(order)}
-              className={`cursor-pointer ${selectedOrder?._id === order._id ? "ring-2 ring-primary" : ""}`}
+              className={`cursor-pointer ${
+                selectedOrder?._id === order._id ? "ring-2 ring-primary" : ""
+              }`}
             >
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">
-                    Order #{order._id.slice(-6)}
-                  </CardTitle>
+                  <CardTitle className="text-lg">Order #{order._id.slice(-6)}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex flex-col gap-2">
@@ -150,20 +145,14 @@ const Orders = () => {
               </Card>
             </motion.div>
           ))}
-          
-          {hasMore && !loading && (
+
+          {hasMore && (
             <button
-              onClick={() => setPage(prev => prev + 1)}
+              onClick={() => setPage((prev) => prev + 1)}
               className="w-full py-2 bg-secondary text-primary rounded-md hover:bg-secondary/90"
             >
               Load More Orders
             </button>
-          )}
-          
-          {loading && (
-            <div className="text-center py-4">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-            </div>
           )}
         </div>
 

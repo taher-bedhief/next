@@ -31,9 +31,12 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-# .env
-# MONGODB_URI=${MONGODB_URI}
-# .env.*
+.env
+MONGODB_URI=${MONGODB_URI}
+.env.*
+.env.production
+.env.development
+.env.test
 
 # vercel
 .vercel
@@ -76,13 +79,13 @@ Thumbs.db
 *.mongodb
 mongodb/
 
+# Terraform
 terraform/.terraform/*
 terraform/terra-key.pub
 terraform/terra-key
 terraform/terraform.tfstate*
 terraform/.terraform.lock.hcl
 terraform/.terraform/modules/*
-
 .terraform.tfstate.lock.info
 terraform/.terraform
 .terraform.lock.hcl

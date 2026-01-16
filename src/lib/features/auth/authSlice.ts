@@ -1,53 +1,42 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-// Type User compatible avec Cognito/Google
-export type User = {
-  id?: string;       // ✅ optionnel
-  name?: string;     // ✅ optionnel
-  email: string;     // ✅ obligatoire
-  picture?: string;  // ✅ optionnel
-  [key: string]: any;
-};
+// ✅ Type User cohérent avec ton modèle Mongoose
+export interface User {
+  _id: string;
+  name: string;
+  email: string;
+  avatar?: string; // ✅ ajout pour l’image de profil
+}
 
 export interface AuthState {
   isAuthenticated: boolean;
   currentUser: User | null;
 }
 
-// ✅ État initial sans localStorage (safe côté serveur)
 const initialState: AuthState = {
   isAuthenticated: false,
   currentUser: null,
 };
 
-export const authSlice = createSlice({
+const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
     setAuthenticated: (state, action: PayloadAction<boolean>) => {
       state.isAuthenticated = action.payload;
     },
-    removeCurrentUser: (state) => {
-      state.currentUser = null;
-      state.isAuthenticated = false;
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("currentUser");
-      }
-    },
     setCurrentUser: (state, action: PayloadAction<User | null>) => {
       state.currentUser = action.payload;
-      if (typeof window !== "undefined") {
-        if (action.payload) {
-          localStorage.setItem("currentUser", JSON.stringify(action.payload));
-        } else {
-          localStorage.removeItem("currentUser");
-        }
-      }
+    },
+    logout: (state) => {
+      state.isAuthenticated = false;
+      state.currentUser = null;
     },
   },
 });
 
-export const { setAuthenticated, removeCurrentUser, setCurrentUser } =
-  authSlice.actions;
+// ✅ Export des actions
+export const { setAuthenticated, setCurrentUser, logout } = authSlice.actions;
 
+// ✅ Export du reducer
 export default authSlice.reducer;

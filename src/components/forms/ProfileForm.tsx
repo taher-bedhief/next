@@ -1,4 +1,5 @@
 "use client";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -14,197 +15,227 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "../ui/textarea";
-import { useAppSelector } from "@/lib/hooks";
 import Image from "next/image";
 import { IoMdCloudUpload } from "react-icons/io";
-import { useEffect, useState } from "react";
-import { Variants, motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
+import { useSessionContext } from "@/context/SessionContext"; // ✅ récupérer email depuis session
 
-const ContainerVariants: Variants = {
-  hidden: {
-    opacity: 0,
-  },
-  visible: {
-    opacity: 1,
-    transition: {
-      duration: 0.1,
-      when: "beforeChildren",
-      staggerChildren: 0.1,
-    },
-  },
-  exit: {
-    opacity: 0,
-    transition: {
-      when: "afterChildren",
-    },
-  },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      stiffness: 90,
-    },
-  },
-  exit: {
-    opacity: 0,
-    x: "100%",
-  },
-};
-
+// ✅ Schéma sans email (il vient du token)
 const formSchema = z.object({
   avatar: z.string(),
-  name: z
-    .string()
-    .min(2, "Name must contain at least 2 character(s)")
-    .max(20, "Name must contain at most 20 character(s)"),
-  email: z
-    .string({ required_error: "Email is Required" })
-    .email("Please enter your valid email address"),
-  bio: z
-    .string({ required_error: "bio is required" })
-    .min(2, "bio is required")
-    .max(100, "bio less than or equal to 300 characters"),
+  name: z.string().min(2).max(50),
+  bio: z.string().min(2).max(100),
+  phone: z.string().min(6).max(20).optional(),
+  street: z.string().optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  zipCode: z.string().optional(),
 });
 
 const ProfileForm = () => {
-  const [uploadImgUrl, setUploadImgUrl] = useState("");
-  const { currentUser } = useAppSelector((state) => state.authSlice);
+  const { session } = useSessionContext(); // ✅ session contient email
+  const [avatarUrl, setAvatarUrl] = useState("/icons/avatar.png");
+  const [message, setMessage] = useState("");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      avatar: "/icons/avatar.png",
-      name: currentUser?.name || "",
-      email: currentUser?.email || "",
+      avatar: avatarUrl,
+      name: session?.user?.name || "",
       bio: "",
+      phone: "",
+      street: "",
+      city: "",
+      country: "",
+      zipCode: "",
     },
   });
 
-  // Define a submit handler.
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // Do something with the form values.
-
-    console.log(values);
-  }
+  // ✅ Charger le profil existant
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const res = await fetch("/api/profile/me");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          form.reset({
+            avatar: data.user.avatar || "/icons/avatar.png",
+            name: data.user.name || "",
+            bio: data.user.bio || "",
+            phone: data.user.phone || "",
+            street: data.user.address?.street || "",
+            city: data.user.address?.city || "",
+            country: data.user.address?.country || "",
+            zipCode: data.user.address?.zipCode || "",
+          });
+          setAvatarUrl(data.user.avatar || "/icons/avatar.png");
+        }
+      }
+    };
+    fetchProfile();
+  }, [form]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const url = URL.createObjectURL(file);
-      setUploadImgUrl(url);
+      setAvatarUrl(url);
+      form.setValue("avatar", url);
     }
-    return;
+  };
+
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    try {
+      const res = await fetch("/api/profile/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values), // ✅ email n’est pas envoyé
+      });
+
+      if (res.ok) {
+        setMessage("Profile updated successfully!");
+      } else {
+        const data = await res.json();
+        setMessage(data.message || "Error updating profile");
+      }
+    } catch (err) {
+      console.error(err);
+      setMessage("Unexpected error");
+    }
   };
 
   return (
-    <AnimatePresence>
-      <motion.div
-        variants={ContainerVariants}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        className="profile-form"
-      >
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <motion.div variants={item} className="flex justify-center">
-              <label
-                htmlFor="avatar"
-                className="cursor-pointer relative overflow-hidden rounded-full group"
-              >
-                <div className="absolute top-0 left-0 w-full h-full bg-black/65 flex justify-center items-center text-2xl invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-300 text-white">
-                  <IoMdCloudUpload />
-                </div>
-                <Image
-                  src={uploadImgUrl || "/icons/avatar.png"}
-                  alt="avatar"
-                  width={100}
-                  height={100}
-                  className="object-cover w-[100px] h-[100px]"
-                />
-              </label>
-              <input
-                type="file"
-                name="avatar"
-                id="avatar"
-                className="hidden"
-                title="avatar"
-                onChange={handleImageUpload}
-              />
-            </motion.div>
-
-            <motion.div variants={item}>
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Full Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter your name"
-                        // defaultValue={currentUser?.name}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </motion.div>
-
-            <motion.div variants={item}>
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter your email"
-                        // defaultValue={currentUser?.email}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </motion.div>
-
-            <motion.div variants={item}>
-              <FormField
-                control={form.control}
-                name="bio"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bio</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Type your bio here."
-                        id="bio"
-                        maxLength={100}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </motion.div>
-
-            <div className="flex justify-end">
-              <Button type="submit">Save Changes</Button>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 max-w-lg mx-auto">
+        {/* ✅ Avatar upload */}
+        <div className="flex justify-center">
+          <label htmlFor="avatar" className="cursor-pointer relative rounded-full overflow-hidden">
+            <Image
+              src={avatarUrl}
+              alt="avatar"
+              width={100}
+              height={100}
+              className="object-cover w-[100px] h-[100px]"
+            />
+            <div className="absolute inset-0 bg-black/50 flex justify-center items-center text-white opacity-0 hover:opacity-100 transition">
+              <IoMdCloudUpload size={24} />
             </div>
-          </form>
-        </Form>
-      </motion.div>
-    </AnimatePresence>
+          </label>
+          <input type="file" id="avatar" className="hidden" onChange={handleImageUpload} />
+        </div>
+
+        {/* ✅ Email affiché en lecture seule */}
+        <div>
+          <FormLabel>Email</FormLabel>
+          <Input value={session?.user?.email || ""} disabled />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Full Name</FormLabel>
+              <FormControl>
+                <Input placeholder="Enter your name" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="bio"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Bio</FormLabel>
+              <FormControl>
+                <Textarea placeholder="Type your bio here" maxLength={100} {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="phone"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Phone</FormLabel>
+              <FormControl>
+                <Input placeholder="Enter your phone number" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* ✅ Adresse physique */}
+        <FormField
+          control={form.control}
+          name="street"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Street</FormLabel>
+              <FormControl>
+                <Input placeholder="Street address" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="city"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>City</FormLabel>
+              <FormControl>
+                <Input placeholder="City" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="country"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Country</FormLabel>
+              <FormControl>
+                <Input placeholder="Country" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="zipCode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Zip Code</FormLabel>
+              <FormControl>
+                <Input placeholder="Zip Code" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {message && <p className="text-center text-green-600">{message}</p>}
+
+        <div className="flex justify-end">
+          <Button type="submit">Save Changes</Button>
+        </div>
+      </form>
+    </Form>
   );
 };
 

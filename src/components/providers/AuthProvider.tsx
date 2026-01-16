@@ -28,9 +28,9 @@ const AuthSync: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   useEffect(() => {
     if (auth.user) {
-      // Mappe les infos utilisateur Cognito vers ton type Redux
+      // ✅ Mappe les infos utilisateur Cognito vers ton type Redux
       const mappedUser = {
-        id: auth.user.profile.sub, // sub = identifiant unique
+        _id: auth.user.profile.sub, // identifiant unique Cognito
         name: auth.user.profile.name || "Unknown",
         email: auth.user.profile.email || "",
       };

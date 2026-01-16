@@ -1,3 +1,5 @@
+"use client";
+
 import Logo from "@/assets/Logo";
 import { toggleProfileNav } from "@/lib/features/sidebar/sidebarSlice";
 import { useAppSelector } from "@/lib/hooks";
@@ -13,32 +15,19 @@ import { IoBagCheckOutline, IoLogOut } from "react-icons/io5";
 import { useDispatch } from "react-redux";
 import Modal from "./Modal";
 import { Button } from "./ui/button";
-import { removeCurrentUser } from "@/lib/features/auth/authSlice";
+import { logout } from "@/lib/features/auth/authSlice";
 
 const ContainerVariants: Variants = {
-  hidden: {
-    opacity: 0,
-  },
+  hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: {
-      duration: 0.3,
-      when: "beforeChildren",
-    },
+    transition: { duration: 0.3, when: "beforeChildren" },
   },
-  exit: {
-    opacity: 0,
-    transition: {
-      when: "afterChildren",
-    },
-  },
+  exit: { opacity: 0, transition: { when: "afterChildren" } },
 };
 
 const itemVariants: Variants = {
-  hidden: {
-    opacity: 0,
-    x: "-100%",
-  },
+  hidden: { opacity: 0, x: "-100%" },
   visible: {
     opacity: 1,
     x: 0,
@@ -49,59 +38,31 @@ const itemVariants: Variants = {
       staggerChildren: 0.1,
     },
   },
-  exit: {
-    opacity: 0,
-    x: "-100%",
-  },
+  exit: { opacity: 0, x: "-100%" },
 };
 
 const item: Variants = {
   hidden: { opacity: 0, y: 30, scale: 0.9 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      stiffness: 90,
-    },
-  },
-  exit: {
-    opacity: 0,
-    x: "100%",
-  },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { stiffness: 90 } },
+  exit: { opacity: 0, x: "100%" },
 };
 
 const profileLinks = [
-  {
-    title: "Profile",
-    url: "/profile",
-    icon: <CgProfile />,
-  },
-  {
-    title: "My Orders",
-    url: "/profile/orders",
-    icon: <BsCartCheckFill />,
-  },
-  {
-    title: "My Wishlists",
-    url: "/profile/wishlists",
-    icon: <FaHeart />,
-  },
-  {
-    title: "Check out",
-    url: "/checkout",
-    icon: <IoBagCheckOutline />,
-  },
+  { title: "Profile", url: "/profile", icon: <CgProfile /> },
+  { title: "My Orders", url: "/profile/orders", icon: <BsCartCheckFill /> },
+  { title: "My Wishlists", url: "/profile/wishlists", icon: <FaHeart /> },
+  { title: "Check out", url: "/checkout", icon: <IoBagCheckOutline /> },
 ];
 
 const MobileProfileNav = () => {
   const [isConfirm, setIsConfirm] = useState(false);
   const pathname = usePathname();
   const dispatch = useDispatch();
-  const { isProfileNavOpen } = useAppSelector((state) => state.sidebarSlice);
+  // ✅ Correction : on utilise state.sidebar (et pas state.sidebarSlice)
+  const { isProfileNavOpen } = useAppSelector((state) => state.sidebar);
 
   const handleLogout = () => {
-    dispatch(removeCurrentUser());
+    dispatch(logout());
     setIsConfirm(false);
   };
 
@@ -110,14 +71,14 @@ const MobileProfileNav = () => {
       <AnimatePresence>
         {isProfileNavOpen && (
           <motion.div
-            className={`fixed top-0 left-0 h-screen z-50 w-full`}
+            className="fixed top-0 left-0 h-screen z-50 w-full"
             variants={ContainerVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
           >
             <div
-              className={`fixed top-0 left-0 w-full h-screen bg-black/60`}
+              className="fixed top-0 left-0 w-full h-screen bg-black/60"
               onClick={() => dispatch(toggleProfileNav())}
             />
 
@@ -127,7 +88,6 @@ const MobileProfileNav = () => {
             >
               <div className="header flex justify-between items-center py-5 border-b border-input">
                 <Logo />
-
                 <button
                   type="button"
                   className="text-xl p-1 h-6 w-6 bg-primary rounded-full flex justify-center items-center text-white"
@@ -137,6 +97,7 @@ const MobileProfileNav = () => {
                   <HiOutlineXMark />
                 </button>
               </div>
+
               <ul onClick={() => dispatch(toggleProfileNav())} className="mt-2">
                 {profileLinks.map((link) => (
                   <motion.li variants={item} key={link.title}>
@@ -170,12 +131,8 @@ const MobileProfileNav = () => {
         )}
       </AnimatePresence>
 
-      {/* logout confirmation */}
-      <Modal
-        isOpen={isConfirm}
-        setIsOpen={setIsConfirm}
-        className="w-fit h-fit"
-      >
+      {/* ✅ Modal de confirmation logout */}
+      <Modal isOpen={isConfirm} setIsOpen={setIsConfirm} className="w-fit h-fit">
         <div className="p-5 rounded-lg flex flex-col justify-center items-center text-center gap-3">
           <h2 className="text-lg">Are you sure to logout?</h2>
           <div className="flex justify-between items-center gap-4">

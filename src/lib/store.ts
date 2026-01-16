@@ -1,18 +1,16 @@
+// src/lib/store.ts
 import { configureStore } from "@reduxjs/toolkit";
-import cartSlice from "./features/cart/cartSlice";
-import authSlice from "./features/auth/authSlice";
-import sidebarSlice from "./features/sidebar/sidebarSlice";
+import authReducer from "./features/auth/authSlice";
+import cartReducer from "./features/cart/cartSlice";
+import sidebarReducer from "./features/sidebar/sidebarSlice";
 
-export const makeStore = () => {
-  return configureStore({
-    reducer: {
-      authSlice,
-      cartSlice,
-      sidebarSlice,
-    },
-  });
-};
+export const store = configureStore({
+  reducer: {
+    authSlice: authReducer,
+    cartSlice: cartReducer,
+    sidebarSlice: sidebarReducer,
+  },
+});
 
-export type AppStore = ReturnType<typeof makeStore>;
-export type RootState = ReturnType<AppStore["getState"]>;
-export type AppDispatch = AppStore["dispatch"];
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;

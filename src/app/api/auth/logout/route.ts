@@ -1,18 +1,22 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function POST() {
-  const response = NextResponse.json({ success: true });
+export async function POST(req: NextRequest) {
+  const res = NextResponse.json({ success: true });
 
-  // Clear the token cookie
-  response.cookies.set({
-    name: "token",
-    value: "",
+  const host = req.headers.get("host") ?? "";
+  const isProd = host.includes("ech-ry.com");
+
+  const cookieOptions = {
     httpOnly: true,
-    expires: new Date(0),
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    secure: isProd, 
+    sameSite: "lax" as const,
     path: "/",
-  });
+    maxAge: 0, 
+  };
 
-  return response;
+  res.cookies.set("id_token", "", cookieOptions);
+  res.cookies.set("access_token", "", cookieOptions);
+  res.cookies.set("refresh_token", "", cookieOptions);
+
+  return res;
 }

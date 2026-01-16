@@ -7,9 +7,9 @@ type CognitoProviderProps = {
   children: React.ReactNode;
 };
 
-// Configuration Cognito avec endpoints manuels
+
 const cognitoAuthConfig: AuthProviderProps = {
-  authority: "https://auth.ech-ry.com", // ton domaine custom Cognito
+  authority: "https://auth.ech-ry.com", 
   client_id: process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID!,
   redirect_uri: process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI!,
   post_logout_redirect_uri: process.env.NEXT_PUBLIC_COGNITO_LOGOUT_URI!,

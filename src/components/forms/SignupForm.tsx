@@ -1,6 +1,8 @@
 "use client";
 
-import Cookies from "js-cookie"; // ✅ Gestion des cookies côté client
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,16 +13,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { setAuthenticated, setCurrentUser } from "@/lib/features/auth/authSlice";
-import fetchData from "@/lib/fetchDataFromApi";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { Dispatch, SetStateAction, useState } from "react";
-import { useForm } from "react-hook-form";
-import { FcGoogle } from "react-icons/fc";
+import { useState } from "react";
 import { LuLoader } from "react-icons/lu";
-import { useDispatch } from "react-redux";
-import { z } from "zod";
+import { Eye, EyeOff } from "lucide-react";
 import { useToast } from "../ui/use-toast";
 
 const formSchema = z.object({
@@ -29,97 +25,65 @@ const formSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
-type SignupFormProps = {
-  setIsOpen?: Dispatch<SetStateAction<boolean>>;
-};
-
-export default function SignupForm({ setIsOpen }: SignupFormProps) {
+export default function SignupForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const dispatch = useDispatch();
+  const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-    },
+    defaultValues: { name: "", email: "", password: "" },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
-
     try {
-      const res = await fetchData.post("/auth/register", values);
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
 
-      if (res.data.token) {
-        // ✅ Crée le cookie côté client avec options sécurisées
-        Cookies.set("token", res.data.token, {
-          path: "/",
-          secure: true,
-          sameSite: "strict",
-        });
+      const data = await res.json();
+      setIsLoading(false);
 
-        dispatch(setAuthenticated(true));
-        dispatch(setCurrentUser(res.data.user));
-
+      if (res.ok) {
         toast({
           title: "Success",
-          description: "You have successfully registered",
+          description: data.message || "Account created successfully",
           variant: "success",
         });
 
-        setIsLoading(false);
-        if (setIsOpen) setIsOpen(false);
-        router.push("/");
+        router.replace("/confirm?email=" + encodeURIComponent(values.email));
+      } else {
+        toast({
+          title: "Error",
+          description: data.error || "Failed to create account",
+          variant: "destructive",
+        });
       }
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.error || "Registration failed. Please try again.";
-
+    } catch {
+      setIsLoading(false);
       toast({
-        title: "Registration failed",
-        description: errorMessage,
+        title: "Error",
+        description: "Unexpected error, please try again",
         variant: "destructive",
       });
-
-      if (errorMessage.includes("email")) {
-        form.setError("email", { message: errorMessage });
-      } else if (errorMessage.includes("password")) {
-        form.setError("password", { message: errorMessage });
-      }
-
-      setIsLoading(false);
     }
-  }
-
-  const handleGoogleSignup = () => {
-    // ✅ Redirection vers Cognito Hosted UI (Google OAuth)
-    window.location.href =
-      "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/oauth2/authorize" +
-      "?identity_provider=Google" +
-      "&redirect_uri=https%3A%2F%2Fwww.ech-ry.com" +
-      "&response_type=code" +
-      "&client_id=59mtaokatu9i8d3smkuec4m8ij" +
-      "&scope=openid%20email%20profile";
   };
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-3"
-      >
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>Full Name</FormLabel>
               <FormControl>
-                <Input type="text" placeholder="Name" {...field} />
+                <Input placeholder="Your name" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -147,42 +111,34 @@ export default function SignupForm({ setIsOpen }: SignupFormProps) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input type="password" placeholder="Password" {...field} />
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Password"
+                    {...field}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <Button
-          type="submit"
-          disabled={isLoading}
-          className="w-full mt-3 h-12 gap-3"
-        >
-          <span>Sign Up</span>
-          {isLoading && (
-            <span className="text-base animate-spin">
-              <LuLoader />
+        <Button type="submit" className="w-full mt-2" disabled={isLoading}>
+          {isLoading ? (
+            <span className="flex items-center gap-2">
+              <LuLoader className="animate-spin" /> Please wait...
             </span>
+          ) : (
+            "Register"
           )}
-        </Button>
-
-        <div className="flex gap-3 items-center justify-center my-3">
-          <div className="flex-1 h-0.5 bg-muted"></div>
-          <p className="text-muted">Or</p>
-          <div className="flex-1 h-0.5 bg-muted"></div>
-        </div>
-
-        {/* Google Sign-Up Button */}
-        <Button
-          type="button"
-          className="w-full h-12 flex gap-4 bg-gray-900 border-input hover:text-white hover:bg-gray-800"
-          onClick={handleGoogleSignup}
-        >
-          <span className="text-3xl">
-            <FcGoogle />
-          </span>
-          <span>Sign Up with Google</span>
         </Button>
       </form>
     </Form>

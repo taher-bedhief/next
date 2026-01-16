@@ -7,17 +7,17 @@ const RegisterPage = () => {
   return (
     <>
       <Head>
-        <title>Register | E-Commerce App</title>
-        <meta name="description" content="Create your account to start shopping." />
+        <title>Create EchRy Account</title>
+        <meta name="description" content="Create your EchRy account to start shopping." />
       </Head>
 
       <div className="max-w-xl mx-auto pt-12 pb-20 px-default">
-        <h1 className="sr-only">Create your account</h1>
+        <h1 className="sr-only">Create EchRy Account</h1>
 
         <div className="flex text-center flex-col items-center">
           <Logo />
           <p className="my-3">
-            By signing up, you agree to our{" "}
+            By creating an account, you agree to our{" "}
             <Link href="/" className="text-primary hover:underline">
               terms & policy
             </Link>

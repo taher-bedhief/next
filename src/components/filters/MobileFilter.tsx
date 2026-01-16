@@ -30,60 +30,33 @@ type Options = {
 };
 
 const ContainerVariants: Variants = {
-  hidden: {
-    opacity: 0,
-  },
+  hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: {
-      duration: 0.3,
-      when: "beforeChildren",
-    },
+    transition: { duration: 0.3, when: "beforeChildren" },
   },
-  exit: {
-    opacity: 0,
-    transition: {
-      when: "afterChildren",
-    },
-  },
+  exit: { opacity: 0, transition: { when: "afterChildren" } },
 };
 
 const itemVariants: Variants = {
-  hidden: {
-    opacity: 0,
-    x: "-100%",
-  },
+  hidden: { opacity: 0, x: "-100%" },
   visible: {
     opacity: 1,
     x: 0,
-    transition: {
-      duration: 0.2,
-      type: "tween",
-      when: "beforeChildren",
-      staggerChildren: 0.1,
-    },
+    transition: { duration: 0.2, type: "tween", when: "beforeChildren", staggerChildren: 0.1 },
   },
-  exit: {
-    opacity: 0,
-    x: "-100%",
-  },
+  exit: { opacity: 0, x: "-100%" },
 };
 
 const item: Variants = {
   hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      stiffness: 90,
-    },
-  },
+  visible: { opacity: 1, y: 0, transition: { stiffness: 90 } },
 };
 
 const MobileFilter = () => {
   const pathname = usePathname();
   const dispatch = useDispatch();
-  const { isFilterOpen } = useAppSelector((state) => state.sidebarSlice);
+  const { isFilterOpen } = useAppSelector((state) => state.sidebar); // ✅ correction
 
   let defaultOptions: Options = {
     useSort: true,
@@ -102,13 +75,11 @@ const MobileFilter = () => {
   return (
     <>
       <Button
-        variant={"outline"}
+        variant="outline"
         className="flex gap-1 items-center"
         onClick={() => dispatch(toggleFilterOpen())}
       >
-        <span className="text-xl">
-          <LuSettings2 />
-        </span>
+        <span className="text-xl"><LuSettings2 /></span>
         <span>Filter</span>
       </Button>
 
@@ -161,35 +132,30 @@ const MobileFilter = () => {
                           <AccordionTrigger className="border border-input bg-background hover:bg-accent px-3 rounded-lg hover:no-underline hover:text-primary">
                             Colors
                           </AccordionTrigger>
-
                           <AccordionContent>
                             <FilterByMobileColors />
                           </AccordionContent>
                         </AccordionItem>
                       </motion.div>
                     )}
-
                     {defaultOptions.usePrice && (
                       <motion.div className="motion" variants={item}>
                         <AccordionItem value="item-3">
                           <AccordionTrigger className="border border-input bg-background hover:bg-accent px-3 rounded-lg hover:no-underline hover:text-primary">
                             Price
                           </AccordionTrigger>
-
                           <AccordionContent>
                             <FilterByMobilePrice />
                           </AccordionContent>
                         </AccordionItem>
                       </motion.div>
                     )}
-
                     {defaultOptions.useSort && (
                       <motion.div className="motion" variants={item}>
                         <AccordionItem value="item-4">
                           <AccordionTrigger className="border border-input bg-background hover:bg-accent px-3 rounded-lg hover:no-underline hover:text-primary">
                             SortBy
                           </AccordionTrigger>
-
                           <AccordionContent>
                             <SortByMobile />
                           </AccordionContent>

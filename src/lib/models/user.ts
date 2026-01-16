@@ -1,75 +1,46 @@
-import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
+import mongoose, { Document, Schema } from "mongoose";
 
-export interface IUser {
-  name: string;
-  email: string;
-  password: string;
-  role: 'user' | 'admin';
-  avatar?: string;
-  addresses?: {
-    street: string;
-    city: string;
-    state: string;
-    country: string;
-    zipCode: string;
-  }[];
+// ✅ Interface TypeScript pour typer ton modèle
+export interface IUser extends Document {
+  _id: string;
+  name?: string;
+  email: string; // vient de Cognito, unique
+  role: "user" | "admin";
+  avatar?: string; // URL de l’avatar
+  bio?: string;
+  phone?: string;
+  address?: {
+    street?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    zipCode?: string;
+  };
+  orders?: mongoose.Schema.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
 
-const userSchema = new mongoose.Schema<IUser>({
-  name: { 
-    type: String, 
-    required: [true, 'Please provide your name'] 
+// ✅ Schéma Mongoose
+const userSchema = new Schema<IUser>(
+  {
+    name: { type: String },
+    email: { type: String, required: true, unique: true, lowercase: true },
+    role: { type: String, enum: ["user", "admin"], default: "user" },
+    avatar: { type: String }, // stocke uniquement l’URL
+    bio: { type: String },
+    phone: { type: String },
+    address: {
+      street: { type: String },
+      city: { type: String },
+      state: { type: String },
+      country: { type: String },
+      zipCode: { type: String },
+    },
+    orders: [{ type: Schema.Types.ObjectId, ref: "Order" }],
   },
-  email: {
-    type: String,
-    required: [true, 'Please provide your email'],
-    unique: true,
-    lowercase: true,
-  },
-  password: {
-    type: String,
-    required: [true, 'Please provide a password'],
-    minlength: 8,
-    select: false, // Don't include password in queries by default
-  },
-  role: {
-    type: String,
-    enum: ['user', 'admin'],
-    default: 'user',
-  },
-  avatar: {
-    type: String,
-  },
-  addresses: [{
-    street: String,
-    city: String,
-    state: String,
-    country: String,
-    zipCode: String,
-  }],
-}, {
-  timestamps: true,
-});
+  { timestamps: true } 
+);
 
-// Hash password before saving
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error: any) {
-    next(error);
-  }
-});
 
-// Method to check if password matches
-userSchema.methods.matchPassword = async function(enteredPassword: string) {
-  return await bcrypt.compare(enteredPassword, this.password);
-};
-
-export default mongoose.models.User || mongoose.model<IUser>('User', userSchema);
+export default mongoose.models.User || mongoose.model<IUser>("User", userSchema);

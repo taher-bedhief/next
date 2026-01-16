@@ -3,6 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
+// ✅ Définition des variantes avec class-variance-authority
 const buttonVariants = cva(
   "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50",
   {
@@ -10,14 +11,12 @@ const buttonVariants = cva(
       variant: {
         default:
           "bg-gradient hover:text-primary border-2 border-primary hover:bg-background text-white",
-        // destructive:
-        //   "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        destructive: // ✅ ajout
+          "bg-red-600 text-white hover:bg-red-700",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        // ghost: "hover:bg-accent hover:text-accent-foreground",
-        // link: "text-primary underline-offset-4 hover:underline",
         rounded:
           "bg-transparent rounded-full min-h-12 min-w-12 flex justify-center items-center border border-input focus:border-primary bg-accent hover:bg-secondary focus-within:border-primary",
       },
@@ -41,6 +40,7 @@ export interface ButtonProps
   asChild?: boolean;
 }
 
+// ✅ Composant Button
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";

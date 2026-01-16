@@ -1,156 +1,199 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-// Define a type for the slice state
-export type CartItem = {
-  _id: number | string;
+export interface CartItem {
+  _id: string;
   title: string;
   price: number;
-  amount?: number;
-  image: string[];
-  unit_of_measure: string;
-  shop_category: string;
-  selectedSize?: string | undefined;
-  selectedColor?: string | undefined;
-};
+  quantity: number;
+  image: string;
+  selectedColor?: string;
+  selectedSize?: string;
+}
 
 export interface CartState {
   cartItems: CartItem[];
-  wishlists: AllProduct[];
+  wishlistItems: CartItem[];
   isCartOpen: boolean;
-  countValue: number;
-  selectedSize: string | undefined;
-  selectedColor: string | undefined;
+  isWishlistOpen: boolean;
+  selectedColor?: string;
+  selectedSize?: string;
+  total: number;
 }
 
-// Define the initial state using that type
 const initialState: CartState = {
-  cartItems:
-    (typeof window !== "undefined" &&
-      JSON.parse(window.localStorage.getItem("cartItems") as string)) ||
-    [],
+  cartItems: [],
+  wishlistItems: [],
   isCartOpen: false,
-  wishlists:
-    (typeof window !== "undefined" &&
-      JSON.parse(window.localStorage.getItem("wishlists") as string)) ||
-    [],
-  countValue: 1,
-  selectedSize: undefined,
-  selectedColor: undefined,
+  isWishlistOpen: false,
+  selectedColor: "",
+  selectedSize: "",
+  total: 0,
 };
 
-export const cartSlice = createSlice({
+const cartSlice = createSlice({
   name: "cart",
   initialState,
   reducers: {
-    handleCartOpen: (state) => {
+    // ✅ Ajouter au panier (ajout ou incrémentation)
+    addToCart: (state, action: PayloadAction<CartItem>) => {
+      const item = action.payload;
+      const existingItem = state.cartItems.find((i) => i._id === item._id);
+
+      if (existingItem) {
+        existingItem.quantity += item.quantity;
+        if (item.selectedColor) existingItem.selectedColor = item.selectedColor;
+        if (item.selectedSize) existingItem.selectedSize = item.selectedSize;
+      } else {
+        state.cartItems.push(item);
+      }
+
+      state.total = state.cartItems.reduce(
+        (sum, i) => sum + i.price * i.quantity,
+        0
+      );
+    },
+
+    // ✅ Supprimer du panier
+    removeFromCart: (state, action: PayloadAction<string>) => {
+      state.cartItems = state.cartItems.filter((i) => i._id !== action.payload);
+      state.total = state.cartItems.reduce(
+        (sum, i) => sum + i.price * i.quantity,
+        0
+      );
+    },
+
+    // ✅ Ouvrir/fermer le panier
+    toggleCart: (state) => {
       state.isCartOpen = !state.isCartOpen;
     },
-    // add to cart
-    addToCart: (state, action: PayloadAction<CartItem>) => {
-      const item = state.cartItems.find(
-        (item) => item._id === action.payload._id
+
+    // ✅ Ajouter à la wishlist
+    addToWishlist: (state, action: PayloadAction<CartItem>) => {
+      const item = action.payload;
+      const exists = state.wishlistItems.find((i) => i._id === item._id);
+      if (!exists) {
+        state.wishlistItems.push(item);
+      }
+    },
+
+    // ✅ Supprimer de la wishlist
+    removeFromWishlist: (state, action: PayloadAction<string>) => {
+      state.wishlistItems = state.wishlistItems.filter(
+        (i) => i._id !== action.payload
       );
-
-      if (item) {
-        item.selectedColor = state.selectedColor;
-        item.selectedSize = state.selectedSize;
-        return;
-      }
-      state.cartItems = [...state.cartItems, action.payload];
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-      state.selectedColor = undefined;
-      state.selectedSize = undefined;
     },
 
-    // delete
-    removeFromCart: (state, action: PayloadAction<number | string>) => {
-      state.cartItems = state.cartItems.filter(
-        (item) => item._id !== action.payload
-      );
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-      state.countValue = 1;
-      state.selectedColor = undefined;
-      state.selectedSize = undefined;
+    // ✅ Ouvrir/fermer la wishlist
+    toggleToWishlists: (state) => {
+      state.isWishlistOpen = !state.isWishlistOpen;
     },
 
-    incrementAmount: (state, action: PayloadAction<number | string>) => {
-      const item = state.cartItems.find((item) => item._id === action.payload);
-      if (item) {
-        item.amount = item.amount ? item.amount + 1 : 1;
-        localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-        return;
-      }
-    },
-
-    // decrementamount
-    decrementAmount: (state, action: PayloadAction<number | string>) => {
-      const item = state.cartItems.find((item) => item._id === action.payload);
-
-      if (item) {
-        if (item.amount === 1) {
-          state.cartItems = state.cartItems.filter(
-            (item) => item._id !== action.payload
-          );
-          localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-          return;
-        }
-        item.amount = item.amount ? item.amount - 1 : 1;
-        return;
-      }
-    },
-
-    // add to wishlist
-    toggleToWishlists: (state, action: PayloadAction<AllProduct>) => {
-      const existingItem = state.wishlists.find(
-        (item) => item._id === action.payload._id
-      );
-      if (existingItem) {
-        state.wishlists = state.wishlists.filter(
-          (wishlist) => wishlist._id !== action.payload._id
-        );
-        localStorage.setItem("wishlists", JSON.stringify(state.wishlists));
-      } else {
-        state.wishlists = [...state.wishlists, action.payload];
-        localStorage.setItem("wishlists", JSON.stringify(state.wishlists));
-      }
-    },
-
-    // counter
-    handleCountValue: (
-      state,
-      action: PayloadAction<"increment" | "decrement" | "none">
-    ) => {
-      if (action.payload === "none") {
-        state.countValue = 1;
-      } else {
-        state.countValue =
-          action.payload === "increment"
-            ? state.countValue + 1
-            : state.countValue - 1;
-      }
-    },
-
-    // selected color
-    handleColorChange: (state, action: PayloadAction<string | undefined>) => {
+    // ✅ Changer la couleur sélectionnée
+    handleColorChange: (state, action: PayloadAction<string>) => {
       state.selectedColor = action.payload;
     },
 
-    // selected Sizes
-    handleSizeChange: (state, action: PayloadAction<string | undefined>) => {
+    // ✅ Changer la taille sélectionnée
+    handleSizeChange: (state, action: PayloadAction<string>) => {
       state.selectedSize = action.payload;
+    },
+
+    // ✅ Incrémenter la quantité
+    incrementQuantity: (state, action: PayloadAction<string>) => {
+      const item = state.cartItems.find((i) => i._id === action.payload);
+      if (item) {
+        item.quantity += 1;
+      }
+      state.total = state.cartItems.reduce(
+        (sum, i) => sum + i.price * i.quantity,
+        0
+      );
+    },
+
+    // ✅ Décrémenter la quantité
+    decrementQuantity: (state, action: PayloadAction<string>) => {
+      const item = state.cartItems.find((i) => i._id === action.payload);
+      if (item && item.quantity > 1) {
+        item.quantity -= 1;
+      }
+      state.total = state.cartItems.reduce(
+        (sum, i) => sum + i.price * i.quantity,
+        0
+      );
+    },
+
+    // ✅ Vider le panier
+    clearCart: (state) => {
+      state.cartItems = [];
+      state.total = 0;
+    },
+
+    // ✅ Nouvelle action : vider uniquement la wishlist
+    clearWishlist: (state) => {
+      state.wishlistItems = [];
+    },
+
+    // ✅ Nouvelle action : recalculer le total manuellement
+    recalcTotal: (state) => {
+      state.total = state.cartItems.reduce(
+        (sum, i) => sum + i.price * i.quantity,
+        0
+      );
+    },
+
+    // ✅ Nouvelle action : définir directement la quantité d’un produit
+    setQuantity: (
+      state,
+      action: PayloadAction<{ id: string; quantity: number }>
+    ) => {
+      const item = state.cartItems.find((i) => i._id === action.payload.id);
+      if (item) {
+        item.quantity = action.payload.quantity;
+      }
+      state.total = state.cartItems.reduce(
+        (sum, i) => sum + i.price * i.quantity,
+        0
+      );
+    },
+
+    // ✅ Nouvelle action : déplacer un produit de la wishlist vers le panier
+    moveWishlistToCart: (state, action: PayloadAction<string>) => {
+      const item = state.wishlistItems.find((i) => i._id === action.payload);
+      if (item) {
+        const existingItem = state.cartItems.find((i) => i._id === item._id);
+        if (existingItem) {
+          existingItem.quantity += item.quantity;
+        } else {
+          state.cartItems.push(item);
+        }
+        state.wishlistItems = state.wishlistItems.filter(
+          (i) => i._id !== action.payload
+        );
+        state.total = state.cartItems.reduce(
+          (sum, i) => sum + i.price * i.quantity,
+          0
+        );
+      }
     },
   },
 });
 
 export const {
   addToCart,
-  handleCountValue,
-  incrementAmount,
   removeFromCart,
-  decrementAmount,
-  handleCartOpen,
+  toggleCart,
+  addToWishlist,
+  removeFromWishlist,
   toggleToWishlists,
   handleColorChange,
   handleSizeChange,
+  incrementQuantity,
+  decrementQuantity,
+  clearCart,
+  clearWishlist,       
+  recalcTotal,         
+  setQuantity,         
+  moveWishlistToCart,  
 } = cartSlice.actions;
+
 export default cartSlice.reducer;

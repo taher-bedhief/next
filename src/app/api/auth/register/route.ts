@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import User from "@/lib/models/user";
-import dbConnect from "@/lib/db";
-import { generateToken } from "@/lib/auth/utils";
+import { CognitoIdentityProviderClient, SignUpCommand } from "@aws-sdk/client-cognito-identity-provider";
 
-export async function POST(request: NextRequest) {
+const client = new CognitoIdentityProviderClient({
+  region: process.env.NEXT_PUBLIC_AWS_REGION,
+});
+
+export async function POST(request: NextRequest): Promise<Response> {
   try {
-    await dbConnect();
     const body = await request.json();
     const { name, email, password } = body;
 
-    // Validate required fields
     if (!name || !email || !password) {
       return NextResponse.json(
         { error: "Please provide all required fields" },
@@ -17,16 +17,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
-        { error: "Please provide a valid email address" },
+        { error: "Invalid email address" },
         { status: 400 }
       );
     }
 
-    // Validate password length
     if (password.length < 8) {
       return NextResponse.json(
         { error: "Password must be at least 8 characters long" },
@@ -34,52 +31,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if user already exists
-    const userExists = await User.findOne({ email });
-    if (userExists) {
-      return NextResponse.json(
-        { error: "User already exists" },
-        { status: 400 }
-      );
-    }
-
-    // Create user
-    const user = await User.create({
-      name,
-      email,
-      password,
+    const command = new SignUpCommand({
+      ClientId: process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID!,
+      Username: email,
+      Password: password,
+      UserAttributes: [
+        { Name: "name", Value: name },
+        { Name: "email", Value: email },
+      ],
     });
 
-    // Generate token
-    const token = await generateToken({
-      userId: user._id.toString(),
-      role: user.role,
-    });
+    await client.send(command);
 
-    const response = NextResponse.json({
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-      token,
-    });
-
-    // Set cookie
-    response.cookies.set({
-      name: "token",
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: "/",
-    });
-
-    return response;
-  } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Something went wrong" },
+      { message: "Account created successfully. Check your email for the confirmation code." },
+      { status: 200 }
+    );
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err.message || "Failed to create account" },
       { status: 500 }
     );
   }

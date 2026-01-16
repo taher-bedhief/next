@@ -1,74 +1,71 @@
 import { NextRequest, NextResponse } from "next/server";
-import User from "@/lib/models/user";
-import dbConnect from "@/lib/db";
-import { generateToken } from "@/lib/auth/utils";
+import {
+  CognitoIdentityProviderClient,
+  InitiateAuthCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
+
+const client = new CognitoIdentityProviderClient({
+  region: process.env.COGNITO_REGION!,
+});
 
 export async function POST(request: NextRequest) {
   try {
-    await dbConnect();
-    const body = await request.json();
-    const { email, password } = body;
+    const { email, password } = await request.json();
 
-    console.log('Login attempt for:', email);
+    console.log("COGNITO_CLIENT_ID:", process.env.COGNITO_CLIENT_ID); 
+    console.log("COGNITO_REGION:", process.env.COGNITO_REGION);
 
-    // Find user and include password for comparison
-    const user = await User.findOne({ email }).select("+password");
-    if (!user) {
-      console.log('User not found:', email);
-      return NextResponse.json(
-        { error: "Invalid credentials" },
-        { status: 401 }
-      );
-    }
-
-    // Check password
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) {
-      console.log('Invalid password for user:', email);
-      return NextResponse.json(
-        { error: "Invalid credentials" },
-        { status: 401 }
-      );
-    }
-
-    // Generate token with proper payload structure
-    const tokenPayload = {
-      userId: user._id.toString(),
-      role: user.role,
-    };
-    console.log('Generating token with payload:', tokenPayload);
-    const token = await generateToken(tokenPayload);
-
-    // Create response
-    const response = NextResponse.json({
-      success: true,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
+    const command = new InitiateAuthCommand({
+      AuthFlow: "USER_PASSWORD_AUTH",
+      ClientId: process.env.COGNITO_CLIENT_ID!, 
+      AuthParameters: {
+        USERNAME: email,
+        PASSWORD: password,
       },
-      token,
     });
 
-    // Set token in HTTP-only cookie
-    response.cookies.set({
-      name: "token",
-      value: token,
+    const response = await client.send(command);
+    const result = response.AuthenticationResult;
+
+    if (!result?.IdToken || !result.AccessToken) {
+      console.error("Cognito login failed: no tokens returned", response);
+      return NextResponse.json({ error: "Auth failed" }, { status: 401 });
+    }
+
+    const res = NextResponse.json({ success: true });
+
+    res.cookies.set("id_token", result.IdToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 30 * 24 * 60 * 60 // 30 days
+      maxAge: 30 * 24 * 60 * 60,
     });
 
-    console.log('Login successful for:', email);
-    return response;
-  } catch (error: any) {
-    console.error('Login error:', error);
+    res.cookies.set("access_token", result.AccessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 30 * 24 * 60 * 60,
+    });
+
+    if (result.RefreshToken) {
+      res.cookies.set("refresh_token", result.RefreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 30 * 24 * 60 * 60,
+      });
+    }
+
+    return res;
+  } catch (err: any) {
+    console.error("Cognito login error:", err); 
     return NextResponse.json(
-      { error: "Authentication failed" },
-      { status: 500 }
+      { error: err.message || "Invalid credentials" },
+      { status: 401 }
     );
   }
 }

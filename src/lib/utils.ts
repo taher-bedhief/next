@@ -8,11 +8,12 @@ export function cn(...inputs: ClassValue[]) {
 
 export const rgx = (value: string) => `(?<=^|,)${value}(?=,|$)`;
 
+// ✅ utilise quantity au lieu de amount
 export const totalPrice = (cartItems: CartItem[]) => {
   return parseFloat(
     cartItems
       .reduce((total, item) => {
-        return total + Number(item.price) * (item?.amount || 1);
+        return total + Number(item.price) * (item?.quantity || 1);
       }, 0)
       .toFixed(2)
   );

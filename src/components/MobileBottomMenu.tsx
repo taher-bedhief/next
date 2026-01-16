@@ -1,35 +1,33 @@
 "use client";
 
-import { handleCartOpen } from "@/lib/features/cart/cartSlice";
-import { useAppSelector } from "@/lib/hooks";
+import { useAppSelector, useAppDispatch } from "@/lib/hooks";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { BiSearch } from "react-icons/bi";
 import { BsCartCheckFill } from "react-icons/bs";
 import { IoMdHome } from "react-icons/io";
 import { RiMenuFoldLine } from "react-icons/ri";
-import { useDispatch } from "react-redux";
+import { toggleProfileNav } from "@/lib/features/sidebar/sidebarSlice";
+import { toggleCart } from "@/lib/features/cart/cartSlice";
 import MobileMenu from "./MobileMenu";
 import SearchBar from "./SearchBar";
 import { FaRegUserCircle } from "react-icons/fa";
 import Link from "next/link";
-import { toggleProfileNav } from "@/lib/features/sidebar/sidebarSlice";
 import MobileProfileNav from "./MobileProfileNav";
 import { useRouter } from "next/navigation";
 
 const MobileBottomMenu = () => {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { cartItems } = useAppSelector((state) => state.cartSlice);
-  const { isAuthenticated } = useAppSelector((state) => state.authSlice);
+  const dispatch = useAppDispatch();
+  // ✅ Correction : on utilise state.cart et state.auth
+  const { cartItems } = useAppSelector((state) => state.cart);
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
 
   const [isClient, setIsClient] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
+  useEffect(() => setIsClient(true), []);
 
   const handleProfile = () => {
     isAuthenticated ? dispatch(toggleProfileNav()) : router.push("/login");
@@ -41,7 +39,6 @@ const MobileBottomMenu = () => {
         <ul className="flex">
           <li className="w-1/4 hover:bg-accent">
             <button
-              title="menu"
               type="button"
               className="text-2xl w-full py-4 flex justify-center items-center"
               onClick={() => setIsMobileOpen(!isMobileOpen)}
@@ -51,7 +48,6 @@ const MobileBottomMenu = () => {
           </li>
           <li className="w-1/4 hover:bg-accent">
             <button
-              title="menu"
               type="button"
               className="text-2xl w-full py-4 flex justify-center items-center"
               onClick={() => setIsSearchOpen(!isSearchOpen)}
@@ -60,37 +56,22 @@ const MobileBottomMenu = () => {
             </button>
           </li>
           <li className="w-1/4 hover:bg-accent">
-            <Link
-              href={"/"}
-              title="menu"
-              type="button"
-              className="text-2xl w-full py-4 flex justify-center items-center"
-            >
+            <Link href="/" className="text-2xl w-full py-4 flex justify-center items-center">
               <IoMdHome />
             </Link>
           </li>
-
-          <li
-            className="w-1/4 hover:bg-accent relative"
-            onClick={() => dispatch(handleCartOpen())}
-          >
+          <li className="w-1/4 hover:bg-accent relative" onClick={() => dispatch(toggleCart())}>
             {isClient && cartItems.length > 0 && (
               <span className="absolute top-0 right-3 flex justify-center items-center h-6 w-6 rounded-full bg-primary text-white text-sm font-semibold p-0.5">
                 {cartItems.length}
               </span>
             )}
-            <button
-              title="menu"
-              type="button"
-              className="text-2xl w-full py-4 flex justify-center items-center"
-            >
+            <button type="button" className="text-2xl w-full py-4 flex justify-center items-center">
               <BsCartCheckFill />
             </button>
           </li>
-
           <li className="w-1/4 hover:bg-accent">
             <button
-              title="menu"
               type="button"
               className="text-2xl w-full py-4 flex justify-center items-center"
               onClick={handleProfile}
@@ -105,18 +86,9 @@ const MobileBottomMenu = () => {
         {isSearchOpen && (
           <motion.div
             className="fixed top-0 left-0 w-full z-50 md:hidden"
-            initial={{
-              y: "-100%",
-              opacity: 0,
-            }}
-            animate={{
-              y: 0,
-              opacity: 1,
-            }}
-            exit={{
-              y: "-100%",
-              opacity: 0,
-            }}
+            initial={{ y: "-100%", opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: "-100%", opacity: 0 }}
           >
             <motion.div
               initial={{ opacity: 0 }}
@@ -132,7 +104,6 @@ const MobileBottomMenu = () => {
       </AnimatePresence>
 
       <MobileMenu isOpen={isMobileOpen} setIsOpen={setIsMobileOpen} />
-
       <MobileProfileNav />
     </>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
-import Providers from "./providers"; // ton wrapper Cognito + autres providers
+import Providers from "./providers"; 
 
 const roboto = Roboto({
   subsets: ["latin"],

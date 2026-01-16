@@ -4,6 +4,7 @@ import CardTwo from "./CardTwo";
 import CardThree from "./CardThree";
 import CardFour from "./CardFour";
 import BookCard from "./BookCard";
+import { AllProduct } from "@/types/product";
 
 export type ProductCardVariants =
   | "default"
@@ -14,25 +15,25 @@ export type ProductCardVariants =
 
 type ProductCardProps = {
   variants?: ProductCardVariants;
-  product: AllProduct | SingleProductType;
+  product: AllProduct;
 };
 
 const ProductCard = ({ variants = "default", product }: ProductCardProps) => {
   switch (variants) {
     case "style-1":
-      return <CardOne {...(product as AllProduct)} />;
+      return <CardOne {...product} />;
 
     case "style-2":
-      return <CardTwo {...(product as AllProduct)} />;
+      return <CardTwo {...product} />;
 
     case "style-3":
-      return <CardThree {...(product as AllProduct)} />;
+      return <CardThree {...product} />;
 
     case "book-card":
-      return <BookCard {...(product as SingleProductType)} />;
+      return <BookCard {...product} />;
 
     default:
-      return <CardFour {...(product as AllProduct)} />;
+      return <CardFour {...product} />;
   }
 };
 

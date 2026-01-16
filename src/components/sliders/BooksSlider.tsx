@@ -16,15 +16,7 @@ type BookSliderProps = {
 
 const BooksSlider = ({ books }: BookSliderProps) => {
   return (
-    <Carousel
-      plugins={
-        [
-          // AutoPlay({
-          //   delay: 5000,
-          // }),
-        ]
-      }
-    >
+    <Carousel>
       <CarouselContent>
         {books?.map((book, index) => (
           <CarouselItem
@@ -36,25 +28,12 @@ const BooksSlider = ({ books }: BookSliderProps) => {
                 width={400}
                 height={600}
                 alt={book.title}
-                src={book.image[0]}
+                src={book.image?.[0] || "/placeholder.png"} // ✅ sécurisé
                 className="rounded-lg"
               />
             </Link>
           </CarouselItem>
         ))}
-        {/*
-        {loading &&
-          [...Array(10)].map((_, index) => (
-            <CarouselItem
-              className="basis-1/2 sm:basis-1/3 md:basis-1/5 lg:basis-1/6"
-              key={index}
-            >
-              <Skeleton
-                key={index}
-                className="bg-secondary aspect-[1/1.5] rounded-lg"
-              ></Skeleton>
-            </CarouselItem>
-          ))} */}
       </CarouselContent>
       <CarouselPrevious className="left-0" />
       <CarouselNext className="right-0" />

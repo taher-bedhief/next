@@ -6,7 +6,21 @@ const BooksCategory = async () => {
   try {
     const res = await fetchData.get("/products/books");
 
-    const books = (res.data.products as BooksProduct[]) || [];
+    // ✅ Toujours renvoyer un tableau, même si vide
+    const books = (res?.data?.products as BooksProduct[]) || [];
+
+    if (!books.length) {
+      return (
+        <section className="books-category pt-20">
+          <div className="container">
+            <h1 className="text-2xl md:text-4xl font-semibold mb-6">
+              Best Sellers in Books
+            </h1>
+            <p className="text-muted">Aucun livre trouvé pour le moment.</p>
+          </div>
+        </section>
+      );
+    }
 
     return (
       <section className="books-category pt-20">
@@ -23,6 +37,7 @@ const BooksCategory = async () => {
             </Link>
           </div>
 
+          {/* ✅ books est garanti défini */}
           <BooksSlider books={books} />
         </div>
       </section>

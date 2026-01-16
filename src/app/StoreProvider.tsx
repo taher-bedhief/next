@@ -1,16 +1,8 @@
 "use client";
 
-import { useRef } from "react";
 import { Provider } from "react-redux";
-import { makeStore, AppStore } from "../lib/store";
+import { store } from "../lib/store/store";
 
 export default function StoreProvider({ children }: { children: React.ReactNode }) {
-  // ✅ useRef garantit une seule instance du store
-  const storeRef = useRef<AppStore>();
-
-  if (!storeRef.current) {
-    storeRef.current = makeStore();
-  }
-
-  return <Provider store={storeRef.current}>{children}</Provider>;
+  return <Provider store={store}>{children}</Provider>;
 }

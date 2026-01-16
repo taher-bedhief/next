@@ -2,6 +2,7 @@ import React from "react";
 import Orders from "./Orders";
 import { Metadata } from "next";
 
+// Métadonnées pour la page
 export const metadata: Metadata = {
   title: "My Orders",
   description:

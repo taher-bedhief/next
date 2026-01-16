@@ -1,119 +1,71 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-
-import Cookies from "js-cookie"; // ✅ Gestion des cookies côté client
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel, FormMessage, FormControl } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  User,
-  setAuthenticated,
-  setCurrentUser,
-} from "@/lib/features/auth/authSlice";
-import fetchData from "@/lib/fetchDataFromApi";
-import { useAppSelector } from "@/lib/hooks";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Dispatch, SetStateAction, useState } from "react";
-import { FcGoogle } from "react-icons/fc";
+import { useState } from "react";
 import { LuLoader } from "react-icons/lu";
-import { useDispatch } from "react-redux";
-import { useToast } from "../ui/use-toast";
+import { Eye, EyeOff } from "lucide-react"; // ✅ import icons
+import { useToast } from "@/components/ui/use-toast";
+import { useSessionContext } from "@/context/SessionContext";
 
-const formSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+const schema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
 });
 
-type LoginFormProps = {
-  setIsOpen?: Dispatch<SetStateAction<boolean>>;
-};
-
-export function LoginForm({ setIsOpen }: LoginFormProps) {
+export function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
   const { toast } = useToast();
-  const [isLoading, setIsLoading] = useState(false);
-  const { cartItems } = useAppSelector((state) => state.cartSlice);
-  const dispatch = useDispatch();
+  const { refreshSession } = useSessionContext();
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false); // ✅ toggle state
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "demo@gmail.com",
-      password: "test1234",
-    },
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsLoading(true);
-
+  const onSubmit = async (values: any) => {
+    setLoading(true);
     try {
-      const res = await fetchData.post("/auth/login", values);
-
-      if (res.data.token) {
-        // ✅ Crée le cookie côté client avec js-cookie
-        Cookies.set("token", res.data.token, { path: "/", secure: true, sameSite: "strict" });
-
-        dispatch(setCurrentUser(res.data.user as User));
-        dispatch(setAuthenticated(true));
-        form.reset();
-        setIsLoading(false);
-        setIsOpen && setIsOpen(false);
-
-        toast({
-          title: "Success",
-          description: "You have successfully logged in",
-          variant: "success",
-        });
-
-        const redirectTo = searchParams.get("redirect");
-        if (redirectTo) {
-          if (redirectTo === "/checkout" && cartItems.length === 0) {
-            router.replace("/");
-            toast({
-              title: "Empty Cart",
-              description: "Please add items to your cart before checking out",
-              variant: "default",
-            });
-          } else {
-            router.replace(redirectTo);
-          }
-        } else {
-          router.replace("/");
-        }
-      }
-    } catch (error: any) {
-      setIsLoading(false);
-      toast({
-        title: "Authentication failed",
-        description: error.response?.data?.error || "Please try again",
-        variant: "destructive",
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
       });
-    }
-  }
 
-  const handleGoogleLogin = () => {
-    // Redirige vers Cognito Hosted UI (Google OAuth)
-    window.location.href =
-      "https://eu-west-3fiwiobcs8.auth.eu-west-3.amazoncognito.com/login?client_id=59mtaokatu9i8d3smkuec4m8ij&response_type=code&scope=email+openid+phone&redirect_uri=https%3A%2F%2Fwww.ech-ry.com";
+      if (!res.ok) {
+        toast({ title: "Login failed", variant: "destructive" });
+        setLoading(false);
+        return;
+      }
+
+      const data = await res.json();
+
+      if (data.id_token) {
+        document.cookie = `id_token=${data.id_token}; path=/; max-age=86400; Secure; SameSite=Lax`;
+      }
+
+      await refreshSession();
+      toast({ title: "Login successful" });
+      router.replace(params.get("redirect") || "/");
+    } catch (err) {
+      console.error(err);
+      toast({ title: "Something went wrong", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-3"
-      >
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="email"
@@ -121,12 +73,13 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="Enter your email" {...field} />
+                <Input type="email" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
+
         <FormField
           control={form.control}
           name="password"
@@ -134,37 +87,27 @@ export function LoginForm({ setIsOpen }: LoginFormProps) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input
-                  type="password"
-                  placeholder="Enter your password"
-                  {...field}
-                />
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"} // ✅ toggle
+                    {...field}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        {/* Bouton Login classique */}
-        <Button type="submit" className="w-full mt-2" disabled={isLoading}>
-          {isLoading ? (
-            <span className="flex items-center gap-2">
-              <LuLoader className="animate-spin" /> Please wait...
-            </span>
-          ) : (
-            "Login"
-          )}
-        </Button>
-
-        {/* Bouton Google OAuth */}
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full flex items-center gap-2"
-          onClick={handleGoogleLogin}
-        >
-          <FcGoogle className="text-xl" />
-          Login with Google
+        <Button type="submit" disabled={loading} className="w-full">
+          {loading ? <LuLoader className="animate-spin" /> : "Login"}
         </Button>
       </form>
     </Form>

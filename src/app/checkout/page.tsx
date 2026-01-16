@@ -1,120 +1,60 @@
 "use client";
 
-import HistoryBackBtn from "@/components/HistoryBackBtn";
-import OrderSummery from "@/components/checkout/OrderSummery";
-import BillingAddressForm from "@/components/forms/BillingAddressForm";
-import ShippingAddressForm from "@/components/forms/ShippingAddressForm";
-import { AnimatePresence, Variants, motion } from "framer-motion";
-import { useState } from "react";
+import { useAppSelector } from "@/lib/hooks";
+import { useSessionContext } from "@/context/SessionContext";
+import CheckoutForm from "@/components/checkout/CheckoutForm";
+import { CartItem as SliceCartItem } from "@/lib/features/cart/cartSlice";
+import { CartItem } from "@/types/cart";
 
-const containerVariants: Variants = {
-  hidden: {
-    opacity: 0,
-  },
-  visible: {
-    opacity: 1,
-    transition: {
-      when: "beforeChildren",
-      staggerChildren: 0.1,
-    },
-  },
+export default function CheckoutPage() {
+  const { session, loading } = useSessionContext();
+  // ✅ Correction : on utilise state.cart
+  const cartItemsFromSlice: SliceCartItem[] = useAppSelector(
+    (state) => state.cart.cartItems
+  );
 
-  exit: {
-    opacity: 0,
-    transition: {
-      when: "afterChildren",
-    },
-  },
-};
+  // 🔹 Convertir les items du slice vers le type externe
+  const cartItems: CartItem[] = cartItemsFromSlice.map((item) => ({
+    productId: item._id,
+    title: item.title,
+    price: item.price,
+    quantity: item.quantity,
+    image: item.image || "/placeholder.jpg", // ✅ valeur par défaut pour éviter undefined
+    selectedColor: item.selectedColor,
+    selectedSize: item.selectedSize,
+  }));
 
-const btns = [
-  {
-    title: "billing",
-  },
-  {
-    title: "shipping",
-  },
-];
+  if (loading) return <p className="text-center py-20">Loading...</p>;
 
-const CheckoutPage = () => {
-  const [activeForm, setActiveForm] = useState("billing");
-  const [formData, setFormData] = useState<{
-    shipping: any;
-    billing: any;
-  }>({ shipping: null, billing: null });
-
-  const updateFormData = (type: 'shipping' | 'billing', data: any) => {
-    setFormData(prev => ({
-      ...prev,
-      [type]: data
-    }));
-    console.log(`Updated ${type} data:`, data);
-  };
+  if (!session?.authenticated) {
+    return (
+      <div className="container py-20 text-center">
+        <h2 className="text-2xl font-bold mb-4">
+          You must be logged in to checkout
+        </h2>
+        <a
+          href="/login?redirect=/checkout"
+          className="text-blue-600 underline"
+        >
+          Login to Checkout
+        </a>
+      </div>
+    );
+  }
 
   return (
-    <div className="checkout-page">
-      <div className="container pt-7 pb-20">
-        <HistoryBackBtn />
-        <div className="flex gap-7 flex-col pt-7 md:flex-row">
-          <AnimatePresence mode="wait">
-            <div className="left w-full md:w-3/5 bg-secondary shadow-lg py-10 px-5 rounded-lg overflow-hidden h-fit">
-              <h2 className="text-2xl font-bold mb-5">Checkout</h2>
-              <div className="flex gap-5 mb-5">
-                {btns.map((btn) => (
-                  <button
-                    type="button"
-                    key={btn.title}
-                    className={`${
-                      activeForm === btn.title
-                        ? "text-white"
-                        : "text-foreground"
-                    } px-5 py-2 bg-accent rounded-lg border capitalize relative`}
-                    onClick={() => setActiveForm(btn.title)}
-                  >
-                    <span className="relative z-10">{btn.title}</span>
-                    {activeForm === btn.title && (
-                      <motion.span
-                        layout
-                        layoutId="active"
-                        transition={{ type: "spring" }}
-                        className="absolute top-0 left-0 w-full h-full bg-primary rounded-lg"
-                      />
-                    )}
-                  </button>
-                ))}
-              </div>
-              {activeForm === "billing" && (
-                <motion.div
-                  variants={containerVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                >
-                  <BillingAddressForm onFormDataChange={(data) => updateFormData('billing', data)} />
-                </motion.div>
-              )}
-              {activeForm === "shipping" && (
-                <motion.div
-                  variants={containerVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                >
-                  <ShippingAddressForm onFormDataChange={(data) => updateFormData('shipping', data)} />
-                </motion.div>
-              )}
-            </div>
-          </AnimatePresence>
-          <div className="right w-full bg-secondary shadow-lg rounded-lg py-10 px-5 md:w-2/5 h-fit">
-            <OrderSummery 
-              shippingData={formData.shipping}
-              billingData={formData.billing}
-            />
-          </div>
-        </div>
+    <div className="container py-10 flex flex-col md:flex-row gap-8">
+      {/* LEFT : Checkout Form */}
+      <div className="flex-1">
+        <h1 className="text-2xl font-bold mb-4">Checkout</h1>
+        {cartItems.length === 0 ? (
+          <p className="text-center py-6">
+            Your checkout items will appear here...
+          </p>
+        ) : (
+          <CheckoutForm cartItems={cartItems} />
+        )}
       </div>
     </div>
   );
-};
-
-export default CheckoutPage;
+}
